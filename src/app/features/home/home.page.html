@@ -1,32 +1,4 @@
-<app-site-header [links]="links">
-  <div class="usuario">
-    <button
-      type="button"
-      class="usuario__btn"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuAberto()"
-      aria-controls="menu-usuario"
-      (click)="alternarMenu()"
-    >
-      <span class="ms usuario__avatar" aria-hidden="true">account_circle</span>
-      <span class="usuario__nome">{{ usuario()?.nome }}</span>
-      <span class="ms" aria-hidden="true">{{ menuAberto() ? 'expand_less' : 'expand_more' }}</span>
-    </button>
-
-    @if (menuAberto()) {
-      <ul id="menu-usuario" class="usuario__menu" role="menu">
-        <li role="none">
-          <a role="menuitem" routerLink="/perfil"><span class="ms" aria-hidden="true">person</span>Meu perfil</a>
-        </li>
-        <li role="none">
-          <button role="menuitem" type="button" (click)="sair()">
-            <span class="ms" aria-hidden="true">logout</span>Sair
-          </button>
-        </li>
-      </ul>
-    }
-  </div>
-</app-site-header>
+<app-site-header [links]="links" />
 
 <main class="ng-container conteudo">
   <!-- Saudação + indicadores -->
@@ -63,13 +35,20 @@
               <span class="atalho__texto">{{ a.texto }}</span>
             </a>
           } @else {
-            <a class="ng-card atalho" [class.atalho--destaque]="a.destaque" [href]="a.href">
+            <button
+              type="button"
+              class="ng-card atalho"
+              [class.atalho--destaque]="a.destaque"
+              [class.atalho--desabilitado]="a.desabilitado"
+              [disabled]="a.desabilitado"
+              (click)="a.acao?.()"
+            >
               <span class="atalho__topo">
                 <span class="ms" aria-hidden="true">{{ a.icone }}</span>
                 <span class="atalho__titulo">{{ a.titulo }}</span>
               </span>
               <span class="atalho__texto">{{ a.texto }}</span>
-            </a>
+            </button>
           }
         </li>
       }
@@ -118,7 +97,7 @@
         <div class="novidade__corpo">
           <span class="novidade__tag">NORMA</span>
           <h3>[Título de um aviso sobre a norma ou o sistema]</h3>
-          <a href="#" class="ver-todos">Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span></a>
+          <a routerLink="/normas/dis-nor-053" class="ver-todos">Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span></a>
         </div>
       </article>
     </section>

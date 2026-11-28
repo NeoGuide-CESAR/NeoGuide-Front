@@ -80,6 +80,8 @@ export class WizardBodyComponent {
   readonly mensagemSalvamento = input('');
   readonly cancelar = output<void>();
   readonly avancar = output<string>();
+  /** Emitido sempre que a etapa ativa muda no wizard (índice base 0), para sincronizar a URL. */
+  readonly etapaMudou = output<number>();
   /** A última etapa (Revisão) é uma rota própria: o wizard pede para abri-la. */
   readonly abrirRevisao = output<void>();
   /** Veio da Revisão (?origem=revisao): abre a etapa pedida sem exigir as anteriores e volta para ela ao salvar. */
@@ -168,13 +170,28 @@ export class WizardBodyComponent {
     if (this.completa(indice)) return 'concluida';
     return 'pendente';
   }
+  private selecionarEtapa(indice: number): void {
+    this.etapaSelecionada.set(indice);
+    this.etapaMudou.emit(indice);
+  }
   irParaEtapa(indice: number): void {
     if (!this.etapaLiberada(indice) || this.salvando()) return;
-    if (this.ehRevisao(indice)) this.abrirRevisao.emit(); else this.etapaSelecionada.set(indice);
+    if (this.ehRevisao(indice)) this.abrirRevisao.emit(); else this.selecionarEtapa(indice);
   }
   voltarEtapa(): void {
     if (this.salvando()) return;
-    for (let i = this.etapaAtual() - 1; i >= 0; i--) if (this.etapaLiberada(i)) { this.etapaSelecionada.set(i); return; }
+    const aplicaveis = this.estadosServidor().length ? null : etapasAplicaveis(this.dadosAtuais(), this.formularioValido());
+    let anterior = this.etapaAtual() - 1;
+    while (
+      anterior >= 0 && (
+        !this.etapaLiberada(anterior) ||
+        this.estadoDoServidor(anterior) === 'NAO_SE_APLICA' ||
+        (aplicaveis !== null && !aplicaveis[anterior])
+      )
+    ) {
+      anterior--;
+    }
+    if (anterior >= 0) this.selecionarEtapa(anterior);
   }
   avancarEtapa(): void {
     if (this.salvando()) return;
@@ -191,17 +208,22 @@ export class WizardBodyComponent {
     this.avancar.emit(this.etapaAtiva().id);
     if (this.origemRevisao()) { this.abrirRevisao.emit(); return; }
     if (this.estadosServidor().length) {
-      // Com o estado vindo do servidor, a próxima etapa ainda aparece bloqueada até ele atualizar: segue pela ordem.
+      // Com o estado vindo do servidor, a próxima etapa ainda aparece bloqueada até ele atualizar: segue pela ordem pulando as que não se aplicam.
+      const aplicaveis = etapasAplicaveis(this.dadosAtuais(), true);
       let proxima = this.etapaAtual() + 1;
-      if (proxima === 1 && this.estadoDoServidor(1) === 'NAO_SE_APLICA') proxima = 2;
-      if (this.ehRevisao(proxima)) this.abrirRevisao.emit(); else this.etapaSelecionada.set(proxima);
+      while (proxima < this.etapas().length - 1 && (this.estadoDoServidor(proxima) === 'NAO_SE_APLICA' || !aplicaveis[proxima])) {
+        proxima++;
+      }
+      if (this.ehRevisao(proxima)) this.abrirRevisao.emit(); else this.selecionarEtapa(proxima);
       return;
     }
-    for (let i = this.etapaAtual() + 1; i < this.etapas().length; i++) {
-      if (!this.etapaLiberada(i)) continue;
-      if (this.ehRevisao(i)) this.abrirRevisao.emit(); else this.etapaSelecionada.set(i);
-      return;
+    const aplicaveis = etapasAplicaveis(this.dadosAtuais(), this.formularioValido());
+    let proxima = this.etapaAtual() + 1;
+    while (proxima < this.etapas().length - 1 && (!aplicaveis[proxima] || !this.etapaLiberada(proxima))) {
+      proxima++;
     }
+    if (proxima >= this.etapas().length || !this.etapaLiberada(proxima)) return;
+    if (this.ehRevisao(proxima)) this.abrirRevisao.emit(); else this.selecionarEtapa(proxima);
   }
   testarCep(evento: Event): void { this.etapaSelecionada.set(0); this.formulario?.demonstrarCep((evento.target as HTMLSelectElement).value as EstadoCep); }
   testarTipo(evento: Event): void { this.etapaSelecionada.set(0); this.formulario?.demonstrarTipo((evento.target as HTMLSelectElement).value as TipoEdificacao | ''); }

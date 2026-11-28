@@ -1,9 +1,7 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, throwError } from 'rxjs';
 
-import { AuthService } from '../../core/auth/auth.service';
 import { CalculoApi, EtapasApi, lerProblema } from '../../core/calculo/calculo.api';
 import { CalculoService } from '../../core/calculo/calculo.service';
 import { dataHora, decimal, soData } from '../../core/calculo/formatos';
@@ -44,11 +42,9 @@ const AVISOS: Partial<Record<ChaveStatus, { variante: VarianteAlerta; icone: str
 })
 export class DetalheProjetoPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly projetos = inject(ProjetosService);
   private readonly calculo = inject(CalculoService);
   private readonly snackbar = inject(SnackbarService);
-  readonly auth = inject(AuthService);
 
   readonly id = input.required<string>();
   readonly links = LINKS_PRINCIPAIS;
@@ -177,7 +173,12 @@ export class DetalheProjetoPage implements OnInit, OnDestroy {
     void this.router.navigate(d.commands, d.extras);
   }
 
+  etapaBloqueada(numero: number): boolean {
+    return this.projeto()?.api.etapas?.find(e => e.numero === numero)?.estado === 'BLOQUEADA';
+  }
+
   preencher(n: number): void {
+    if (this.etapaBloqueada(n)) return;
     const d = WizardRoutes.etapa(this.id(), n);
     void this.router.navigate(d.commands, d.extras);
   }
@@ -213,9 +214,8 @@ export class DetalheProjetoPage implements OnInit, OnDestroy {
     });
   }
 
-  /** Volta para a página anterior; sem histórico, para a listagem. */
+  /** Volta de forma determinística para a listagem de projetos. */
   voltar(): void {
-    if (window.history.length > 1) this.location.back();
-    else void this.router.navigate(['/meus-projetos']);
+    void this.router.navigate(['/meus-projetos']);
   }
 }

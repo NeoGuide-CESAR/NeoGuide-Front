@@ -3,7 +3,7 @@
 }
 @switch (etapa()) {
   @case (1) {
-    <p class="intro">Agrupe as unidades que têm a mesma área. Ex.: 24 apartamentos de 65 m² formam um grupo. <a class="ver-tabela" href="/normas/dis-nor-053#quadro-35" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">info</span>Ver Quadro 35<span class="sr-only"> (abre em nova aba)</span></a></p>
+    <p class="intro">Agrupe as unidades que têm a mesma área. Ex.: 24 apartamentos de 65 m² formam um grupo. <button type="button" class="ver-tabela" (click)="abrirQuadro35()"><span class="ms" aria-hidden="true">info</span>Ver Quadro 35</button></p>
     @for (g of valores().residencial.grupos; track $index; let i = $index) {
       <fieldset class="linha"><legend>Grupo {{ i + 1 }}</legend>
         <div class="campos">
@@ -84,3 +84,55 @@
     }
   }
 }
+
+<dialog
+  #dialogoQuadro35
+  class="dialogo-quadro35"
+  aria-labelledby="titulo-quadro-35"
+  (close)="aoFecharQuadro35()"
+  (click)="cliqueNoFundoQuadro35($event)"
+>
+  <div class="dialogo-quadro35__corpo">
+    <header class="dialogo-quadro35__cabecalho">
+      <div>
+        <h2 id="titulo-quadro-35">Quadro 35 · DIS-NOR-053</h2>
+        <p class="dialogo-quadro35__sub">Demanda unitária do apartamento por faixa de área útil (método da área).</p>
+      </div>
+      <button type="button" class="dialogo-quadro35__fechar" aria-label="Fechar Quadro 35" (click)="fecharQuadro35()">
+        <span class="ms" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    @if (carregandoQuadro35()) {
+      <p class="dialogo-quadro35__estado" role="status">Carregando Quadro 35…</p>
+    } @else if (erroQuadro35()) {
+      <div class="dialogo-quadro35__erro" role="alert">
+        <p>Não foi possível carregar as faixas de área do Quadro 35.</p>
+        <button type="button" class="dialogo-quadro35__tentar" (click)="carregarQuadro35()">Tentar novamente</button>
+      </div>
+    } @else if (faixasQuadro35().length) {
+      <div class="dialogo-quadro35__tabela">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Área útil do apartamento</th>
+              <th scope="col" class="num">Demanda do apartamento (kVA)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (faixa of faixasQuadro35(); track faixa.rotulo) {
+              <tr>
+                <td>{{ faixa.rotulo }}</td>
+                <td class="num">{{ formatarKva(faixa.demandaUnitariakVa) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <footer class="dialogo-quadro35__rodape">
+      <button type="button" class="dialogo-quadro35__btn-fechar" (click)="fecharQuadro35()">Fechar</button>
+    </footer>
+  </div>
+</dialog>
