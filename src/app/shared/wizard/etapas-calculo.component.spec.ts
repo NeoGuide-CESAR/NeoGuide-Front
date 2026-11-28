@@ -137,6 +137,15 @@ describe('Formulários e revisão', () => {
     expect(f.componentInstance.aba()).toBe(3);
     expect(f.nativeElement.textContent).toContain('Informe uma quantidade inteira, a partir de 0.');
   });
+  it('ao validar potência omitida na Etapa 3, seleciona a aba correta e exibe erro inline sem TypeError', () => {
+    f.componentRef.setInput('etapa', 2); f.componentInstance.carga('fornos', 2); f.detectChanges();
+    expect(() => expect(f.componentInstance.validar()).toBeFalse()).not.toThrow();
+    f.detectChanges();
+    expect(f.componentInstance.aba()).toBe(2);
+    const inputPotencia = f.nativeElement.querySelector('#potencia-fornos') as HTMLInputElement | null;
+    expect(inputPotencia?.getAttribute('aria-invalid')).toBe('true');
+    expect(f.nativeElement.querySelector('#erro-potencia-fornos')?.textContent).toContain('Informe a potência de cada unidade, em kW.');
+  });
   it('mantém Smart studio independente por grupo, inclusive ao remover outro grupo', () => {
     const c = f.componentInstance;
     c.adicionarGrupo(); c.smartStudio(0, true);

@@ -158,16 +158,27 @@ export class CalculoDemandaPage {
   private gravar(rascunho: RascunhoCalculo): Observable<unknown> {
     const id = this.idProjeto!;
     const { dados, complementos } = rascunho;
-    const gravacoes: Observable<unknown>[] = [this.projetos.atualizar(id, dados)];
-    const tipologias = tipologiasParaEnvio(dados, complementos);
-    if (tipologias) gravacoes.push(this.projetos.salvarResidencial(id, tipologias));
-    const cargas = cargasParaEnvio(dados, complementos);
-    if (cargas) gravacoes.push(this.projetos.salvarAreaComum(id, cargas));
-    const espacos = espacosComerciaisParaEnvio(dados, complementos);
-    if (espacos) gravacoes.push(this.projetos.salvarComercial(id, espacos));
-    const especiais = especiaisParaEnvio(dados, complementos);
-    if (especiais) gravacoes.push(this.projetos.salvarEspeciais(id, especiais));
-    return forkJoin(gravacoes).pipe(
+    const etapaUnica = this.origem() === 'revisao' ? (this.wizard?.etapaAtual() ?? this.etapaInicial()) : null;
+    const gravacoes: Observable<unknown>[] = [];
+    if (etapaUnica === null || etapaUnica === 0) gravacoes.push(this.projetos.atualizar(id, dados));
+    if (etapaUnica === null || etapaUnica === 1) {
+      const tipologias = tipologiasParaEnvio(dados, complementos);
+      if (tipologias) gravacoes.push(this.projetos.salvarResidencial(id, tipologias));
+    }
+    if (etapaUnica === null || etapaUnica === 2) {
+      const cargas = cargasParaEnvio(dados, complementos);
+      if (cargas) gravacoes.push(this.projetos.salvarAreaComum(id, cargas));
+    }
+    if (etapaUnica === null || etapaUnica === 3) {
+      const espacos = espacosComerciaisParaEnvio(dados, complementos);
+      if (espacos) gravacoes.push(this.projetos.salvarComercial(id, espacos));
+    }
+    if (etapaUnica === null || etapaUnica === 4) {
+      const especiais = especiaisParaEnvio(dados, complementos);
+      if (especiais) gravacoes.push(this.projetos.salvarEspeciais(id, especiais));
+    }
+    const execucao: Observable<unknown> = gravacoes.length ? forkJoin(gravacoes) : of(null);
+    return execucao.pipe(
       tap(() => {
         this.nomeProjeto.set(dados.nome);
         this.erro.set('');
@@ -259,7 +270,7 @@ export class CalculoDemandaPage {
     }
     if (etapas?.areaComum.cargas.length) Object.assign(c, cargasDoServidor(etapas.areaComum.cargas));
     const e = etapas?.cargasEspeciais;
-    if (e) c.especiais = { pontos: e.qtdPontosVe || null, potenciaVeKw: e.potenciaVeKw, potenciaCv: e.potenciaBombaIncendioCv };
+    if (e) c.especiais = { pontos: e.qtdPontosVe || null, potenciaVeKw: e.potenciaVeKw, potenciaCv: e.potenciaBombaIncendioCv, medidorExclusivo: e.medidorExclusivo };
     return c;
   }
 
