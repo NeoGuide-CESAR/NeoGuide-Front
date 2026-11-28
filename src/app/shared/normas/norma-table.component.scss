@@ -1,4 +1,4 @@
-:host { display: block; }
+:host { display: block; min-width: 0; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .etiquetas:empty { display: none; }
 .etiqueta { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: var(--ng-raio-pill); background: var(--ng-verde-menta); font-size: 11px; font-weight: 500; color: var(--ng-verde-profundo); }

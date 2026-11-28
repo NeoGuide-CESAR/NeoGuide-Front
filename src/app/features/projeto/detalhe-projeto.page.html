@@ -1,4 +1,4 @@
-<app-site-header [links]="links"><a class="usuario" routerLink="/perfil"><span class="ms" aria-hidden="true">account_circle</span>{{ auth.usuario()?.nome || 'Meu perfil' }}<span class="ms" aria-hidden="true">expand_more</span></a></app-site-header>
+<app-site-header [links]="links" />
 
 <main class="conteudo">
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -73,7 +73,7 @@
                 <p class="nao-aplica">Não se aplica a este projeto</p>
               } @else if (pendenteResidencial()) {
                 <p class="pendente"><span class="selo-pendente">Pendente</span>Etapa ainda não preenchida
-                  @if (regras().editar) { <button type="button" class="link" (click)="preencher(2)">Preencher</button> }</p>
+                  @if (regras().editar && !etapaBloqueada(2)) { <button type="button" class="link" (click)="preencher(2)">Preencher</button> }</p>
               } @else {
                 <div class="rolagem">
                   <table>
@@ -109,7 +109,7 @@
               <h3>5 · Veículo elétrico e bomba de incêndio</h3>
               @if (pendenteEspeciais()) {
                 <p class="pendente"><span class="selo-pendente">Pendente</span>Etapa ainda não preenchida
-                  @if (regras().editar) { <button type="button" class="link" (click)="preencher(5)">Preencher</button> }</p>
+                  @if (regras().editar && !etapaBloqueada(5)) { <button type="button" class="link" (click)="preencher(5)">Preencher</button> }</p>
               }
               @for (l of linhasEspeciais(); track l.rotulo) {
                 <p class="linha">{{ l.rotulo }}: @if (l.muted) { <span class="nao-aplica">não se aplica a este projeto</span> } @else { <strong>{{ l.valor }}</strong> }</p>

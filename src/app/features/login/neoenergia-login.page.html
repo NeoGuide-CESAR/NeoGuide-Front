@@ -4,7 +4,15 @@
 
 <main>
   <section class="apresentacao" aria-labelledby="titulo-area">
-    <span class="foto" aria-hidden="true">[foto: equipe técnica Neoenergia · banco de imagens]</span>
+    <div class="ilustracao" aria-hidden="true">
+      <svg viewBox="0 0 120 120" width="96" height="96" fill="none">
+        <circle cx="60" cy="60" r="56" stroke="rgba(88, 204, 142, 0.25)" stroke-width="1.5" />
+        <circle cx="60" cy="60" r="40" stroke="rgba(255, 255, 255, 0.14)" stroke-width="1.5" stroke-dasharray="4 4" />
+        <path d="M40 86C34 72 42 54 58 48c-3 12 0 21 9 27-6 9-18 13-27 11z" fill="#00a443" />
+        <path d="M62 44c12 9 15 24 6 36-8-8-9-21-6-36z" fill="#f7931e" />
+      </svg>
+      <span class="ilustracao__rotulo">Neoenergia Pernambuco · DIS-NOR-053</span>
+    </div>
     <div class="apresentacao__texto">
       <p class="etiqueta">ÁREA NEOENERGIA</p>
       <h1 id="titulo-area">Análise de projetos de entrada de serviço</h1>
@@ -19,11 +27,20 @@
   <section class="acesso" aria-labelledby="titulo-acesso">
     <div class="ng-card cartao">
       <h2 id="titulo-acesso"><span class="icone"><span class="ms" aria-hidden="true">badge</span></span> Acesso Neoenergia</h2>
-      <p>Use sua conta corporativa para entrar.</p>
-      <button type="button" class="ng-btn ng-btn--primario corporativo" (click)="acessoCorporativo()">
-        <span class="ms" aria-hidden="true">key</span> Entrar com conta corporativa
-      </button>
-      <div class="separador"><span>ou</span></div>
+      <p>Entre com suas credenciais de analista cadastradas no NeoGuide.</p>
+
+      <div class="sso-mvp" role="note" aria-label="Informação sobre autenticação corporativa SSO">
+        <div class="sso-mvp__topo">
+          <span class="sso-mvp__titulo"><span class="ms" aria-hidden="true">key</span> Conta corporativa (SSO)</span>
+          <span class="sso-mvp__badge">Fase futura</span>
+        </div>
+        <button type="button" class="ng-btn corporativo corporativo--indisponivel" disabled aria-disabled="true">
+          <span class="ms" aria-hidden="true">lock_clock</span> Entrar com conta corporativa
+        </button>
+        <p class="sso-mvp__nota">A autenticação SSO corporativa Neoenergia está prevista para integração em fase futura. Utilize suas credenciais de analista abaixo.</p>
+      </div>
+
+      <div class="separador"><span>acesso com credenciais</span></div>
       <form [formGroup]="form" (ngSubmit)="entrar()">
         <label class="sr-only" for="matricula">Matrícula ou e-mail corporativo</label>
         <input id="matricula" type="text" formControlName="documento" autocomplete="username" placeholder="Matrícula ou e-mail corporativo" [attr.aria-invalid]="form.controls.documento.touched && form.controls.documento.invalid" />

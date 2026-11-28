@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
+import { rotaInicialDoPerfil } from '../../core/auth/return-url';
 import { SiteHeaderComponent } from '../../shared/layout/site-header.component';
 import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
 
@@ -26,10 +27,6 @@ export class NeoenergiaLoginPage {
     senha: ['', Validators.required],
   });
 
-  acessoCorporativo(): void {
-    this.mensagem.set('O acesso com conta corporativa ainda não está disponível. Entre em contato com o suporte interno.');
-  }
-
   recuperarSenha(): void {
     this.mensagem.set('Para recuperar sua senha corporativa, entre em contato com o suporte interno da Neoenergia.');
   }
@@ -45,7 +42,9 @@ export class NeoenergiaLoginPage {
     this.auth.entrar({ ...dados, documento: dados.documento.trim() }, 'analista')
       .pipe(finalize(() => this.enviando.set(false)))
       .subscribe({
-        next: () => { this.router.navigateByUrl('/inicio'); },
+        next: (usuario) => {
+          this.router.navigateByUrl(rotaInicialDoPerfil(usuario.perfil));
+        },
         error: (erro: Error) => this.mensagem.set(erro.message || 'Não foi possível entrar. Tente novamente.'),
       });
   }

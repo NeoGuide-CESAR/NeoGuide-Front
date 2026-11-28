@@ -1,4 +1,4 @@
-<app-site-header [links]="links"><a class="usuario" routerLink="/perfil"><span class="ms" aria-hidden="true">account_circle</span>{{ nomeExibido() || 'Meu perfil' }}<span class="ms" aria-hidden="true">expand_more</span></a></app-site-header>
+<app-site-header [links]="links" />
 
 <main class="conteudo">
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -97,7 +97,7 @@
           </section>
 
           <div class="botoes">
-            <button type="button" class="btn btn--sm btn--contorno" [disabled]="salvando()" (click)="cancelar()">Cancelar</button>
+            <button type="button" class="btn btn--sm btn--contorno" [disabled]="salvando() || !alterado()" (click)="cancelar()">Cancelar</button>
             <button type="submit" class="btn btn--sm btn--primario" [disabled]="!podeSalvar()">
               @if (salvando()) { <span class="giro" aria-hidden="true"></span>Salvando… } @else { Salvar alterações }
             </button>

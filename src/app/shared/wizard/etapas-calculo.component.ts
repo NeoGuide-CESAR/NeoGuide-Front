@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 
-import { CatalogoService, OcupacaoComercial } from '../../core/catalogo/catalogo.service';
+import { CatalogoService, FaixaArea, OcupacaoComercial } from '../../core/catalogo/catalogo.service';
 import { DadosProjeto, mascaraCep } from '../../core/projetos/dados-projeto';
 import { ABAS_CARGAS, CampoCarga, ComplementosCalculo, EspacoComercial, errosCalculo, espacosComerciaisParaEnvio } from '../../core/projetos/dados-calculo';
 import { ABAS_AREA_COMUM } from '../../core/projetos/wizard-routes';
@@ -38,6 +38,12 @@ export class EtapasCalculoComponent {
   readonly tentadas = signal<number[]>([]);
   readonly abas = ABAS_CARGAS;
   readonly mascaraCep = mascaraCep;
+
+  private readonly dialogoQuadro35 = viewChild<ElementRef<HTMLDialogElement>>('dialogoQuadro35');
+  readonly quadro35Aberto = signal(false);
+  readonly carregandoQuadro35 = signal(false);
+  readonly erroQuadro35 = signal(false);
+  readonly faixasQuadro35 = signal<FaixaArea[]>([]);
 
   /** Tabela 22 do back (finalidades da etapa comercial). Lista vazia enquanto carrega ou se falhar. */
   readonly ocupacoes = toSignal(
@@ -142,7 +148,11 @@ export class EtapasCalculoComponent {
     this.tentadas.update(t => [...new Set([...t, this.etapa()])]);
     const erro = this.errosDaEtapa[0];
     if (erro) {
-      if (this.etapa() === 2) this.aba.set(this.abas.findIndex(a => a.campos.some(f => f.id === erro.campo)));
+      if (this.etapa() === 2) {
+        const campo = erro.campo.replace(/^potencia-/, '');
+        const idx = this.abas.findIndex(a => a.campos.some(f => f.id === campo));
+        if (idx >= 0) this.aba.set(idx);
+      }
       setTimeout(() => this.elemento.nativeElement.querySelector<HTMLElement>(`[id="${erro.campo}"]`)?.focus());
     }
     return !erro;
@@ -151,4 +161,42 @@ export class EtapasCalculoComponent {
     return this.abas.flatMap(a => a.campos.map(f => ({ nome: f.nome, valor: this.valores().cargas[f.id] ?? 0 }))).filter(f => f.valor > 0);
   }
   errosNaEtapa(etapa: number): number { return this.erros.filter(e => e.etapa === etapa).length; }
+
+  abrirQuadro35(): void {
+    this.quadro35Aberto.set(true);
+    const el = this.dialogoQuadro35()?.nativeElement;
+    if (el) {
+      if (typeof el.showModal === 'function' && !el.open) el.showModal();
+      else el.setAttribute('open', '');
+    }
+    if (!this.faixasQuadro35().length && !this.carregandoQuadro35()) this.carregarQuadro35();
+  }
+
+  carregarQuadro35(): void {
+    this.carregandoQuadro35.set(true);
+    this.erroQuadro35.set(false);
+    this.catalogo.faixasArea().subscribe({
+      next: (faixas) => {
+        this.faixasQuadro35.set(faixas);
+        this.carregandoQuadro35.set(false);
+      },
+      error: () => {
+        this.erroQuadro35.set(true);
+        this.carregandoQuadro35.set(false);
+      },
+    });
+  }
+
+  fecharQuadro35(): void {
+    const el = this.dialogoQuadro35()?.nativeElement;
+    if (el && typeof el.close === 'function' && el.open) el.close();
+    else el?.removeAttribute('open');
+    this.quadro35Aberto.set(false);
+  }
+
+  aoFecharQuadro35(): void { this.quadro35Aberto.set(false); }
+
+  cliqueNoFundoQuadro35(evento: MouseEvent): void {
+    if (evento.target === this.dialogoQuadro35()?.nativeElement) this.fecharQuadro35();
+  }
 }

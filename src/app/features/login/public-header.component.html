@@ -39,6 +39,6 @@
         <a href="#norma-download" (click)="conteudo.emit({ id: 'norma-download', evento: $event })">Baixar norma vigente</a>
       </div>
     </div>
-    <div class="nav-item"><a href="#ajuda" class="nav-link">Ajuda</a></div>
+    <div class="nav-item"><a [routerLink]="[]" fragment="ajuda" (click)="irParaAjuda()" class="nav-link">Ajuda</a></div>
   </div>
 </nav>

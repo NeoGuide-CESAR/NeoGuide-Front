@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { cargasDoServidor, cargasParaEnvio, complementosVazios, errosCalculo, espacosComerciaisParaEnvio, lerComplementos } from '../../core/projetos/dados-calculo';
 import { dadosExemplo, dadosVazios } from '../../core/projetos/dados-projeto';
 import { ConsultaCepService } from '../../core/projetos/consulta-cep.service';
@@ -137,6 +137,15 @@ describe('Formulários e revisão', () => {
     expect(f.componentInstance.aba()).toBe(3);
     expect(f.nativeElement.textContent).toContain('Informe uma quantidade inteira, a partir de 0.');
   });
+  it('ao validar potência omitida na Etapa 3, seleciona a aba correta e exibe erro inline sem TypeError', () => {
+    f.componentRef.setInput('etapa', 2); f.componentInstance.carga('fornos', 2); f.detectChanges();
+    expect(() => expect(f.componentInstance.validar()).toBeFalse()).not.toThrow();
+    f.detectChanges();
+    expect(f.componentInstance.aba()).toBe(2);
+    const inputPotencia = f.nativeElement.querySelector('#potencia-fornos') as HTMLInputElement | null;
+    expect(inputPotencia?.getAttribute('aria-invalid')).toBe('true');
+    expect(f.nativeElement.querySelector('#erro-potencia-fornos')?.textContent).toContain('Informe a potência de cada unidade, em kW.');
+  });
   it('mantém Smart studio independente por grupo, inclusive ao remover outro grupo', () => {
     const c = f.componentInstance;
     c.adicionarGrupo(); c.smartStudio(0, true);
@@ -144,6 +153,59 @@ describe('Formulários e revisão', () => {
     expect(c.valores().residencial.grupos.map(g => g.smartStudio)).toEqual([true, false]);
     c.smartStudio(1, true); c.smartStudio(0, false); c.removerGrupo(0);
     expect(c.valores().residencial.grupos[0].smartStudio).toBeTrue();
+  });
+
+  it('BUG-R2-06: Ver Quadro 35 abre modal inline via botão consumindo /api/v1/catalogo/faixas-area sem perder dados', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const c = f.componentInstance;
+    c.grupo(0, 'unidades', 24);
+    c.grupo(0, 'area', 65);
+    f.detectChanges();
+
+    expect(f.nativeElement.querySelector('a.ver-tabela[target="_blank"]')).toBeNull();
+    const btn = f.nativeElement.querySelector('button.ver-tabela') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+
+    btn.click();
+    f.detectChanges();
+    expect(c.quadro35Aberto()).toBeTrue();
+
+    http.expectOne('/api/v1/catalogo/faixas-area').flush([
+      { minAreaM2: 61, maxAreaM2: 65, rotulo: '61 a 65 m²', demandaUnitariakVa: 1.47 },
+      { minAreaM2: 66, maxAreaM2: 70, rotulo: '66 a 70 m²', demandaUnitariakVa: 1.56 },
+    ]);
+    f.detectChanges();
+
+    const dialogo = f.nativeElement.querySelector('dialog.dialogo-quadro35') as HTMLDialogElement;
+    expect(dialogo.textContent).toContain('61 a 65 m²');
+    expect(dialogo.textContent).toContain('1,47');
+    expect(c.valores().residencial.grupos[0]).toEqual({ unidades: 24, area: 65, smartStudio: false });
+
+    (dialogo.querySelector('.dialogo-quadro35__btn-fechar') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(c.quadro35Aberto()).toBeFalse();
+    http.match(() => true);
+  });
+
+  it('BUG-R2-06: exibe fallback de erro e permite tentar novamente no Quadro 35', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const btn = f.nativeElement.querySelector('button.ver-tabela') as HTMLButtonElement;
+    btn.click();
+    f.detectChanges();
+
+    http.expectOne('/api/v1/catalogo/faixas-area').flush('erro', { status: 500, statusText: 'Server Error' });
+    f.detectChanges();
+
+    const dialogo = f.nativeElement.querySelector('dialog.dialogo-quadro35') as HTMLDialogElement;
+    expect(dialogo.textContent).toContain('Não foi possível carregar as faixas de área do Quadro 35.');
+
+    (dialogo.querySelector('.dialogo-quadro35__tentar') as HTMLButtonElement).click();
+    http.expectOne('/api/v1/catalogo/faixas-area').flush([
+      { minAreaM2: 61, maxAreaM2: 65, rotulo: '61 a 65 m²', demandaUnitariakVa: 1.47 },
+    ]);
+    f.detectChanges();
+    expect(dialogo.textContent).toContain('61 a 65 m²');
+    http.match(() => true);
   });
 });
 
@@ -298,6 +360,26 @@ describe('Fluxo completo e persistência', () => {
       const f = wizard(['CONCLUIDA', 'CONCLUIDA', 'ATUAL', 'BLOQUEADA', 'NAO_SE_APLICA'], 2);
       f.componentInstance.confirmarSalvamento();
       expect(f.componentInstance.etapaAtual()).toBe(3);
+      f.destroy();
+    });
+    it('BUG-R2-05: projeto simples (Etapa 5 NAO_SE_APLICA) avança da Etapa 4 diretamente para Revisão', () => {
+      const f = wizard(['CONCLUIDA', 'CONCLUIDA', 'CONCLUIDA', 'ATUAL', 'NAO_SE_APLICA'], 3);
+      const c = f.componentInstance;
+      c.receberDados({ dados: { ...dadosExemplo(), temVe: false, temBomba: false }, valido: true });
+      const abrir = jasmine.createSpy('abrirRevisao');
+      c.abrirRevisao.subscribe(abrir);
+      c.confirmarSalvamento();
+      expect(abrir).toHaveBeenCalledTimes(1);
+      f.destroy();
+    });
+    it('BUG-R2-05: voltarEtapa pula etapas NAO_SE_APLICA (ex.: Comercial volta da Etapa 3 para Etapa 1) e emite etapaMudou', () => {
+      const f = wizard(['CONCLUIDA', 'NAO_SE_APLICA', 'ATUAL', 'BLOQUEADA', 'NAO_SE_APLICA'], 2);
+      const c = f.componentInstance;
+      const mudou = jasmine.createSpy('etapaMudou');
+      c.etapaMudou.subscribe(mudou);
+      c.voltarEtapa();
+      expect(c.etapaAtual()).toBe(0);
+      expect(mudou).toHaveBeenCalledWith(0);
       f.destroy();
     });
   });

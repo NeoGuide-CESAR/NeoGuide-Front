@@ -62,7 +62,7 @@ export class ResultadoPage implements OnInit {
   readonly nome = computed(() => this.dados()?.nome ?? '');
   readonly desatualizado = computed(() => this.resultado()?.situacaoCalculo === 'DESATUALIZADO' || this.memorialRecusado());
   readonly mt = computed(() => this.resultado()?.enquadramento.atendimentoMT ?? false);
-  readonly memorialHabilitado = computed(() => !this.desatualizado() && !this.mt() && !this.gerando());
+  readonly memorialHabilitado = computed(() => !!this.resultado() && !this.carregando() && !this.falhou() && !this.desatualizado() && !this.mt() && !this.gerando());
   readonly dataCalculo = computed(() => dataHora(this.resultado()?.calculadoEm));
   readonly tipoEnquadramento = computed(() => {
     const e = this.resultado()?.enquadramento;

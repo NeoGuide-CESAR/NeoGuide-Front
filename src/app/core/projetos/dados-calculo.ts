@@ -39,7 +39,7 @@ export interface RascunhoCalculo { dados: DadosProjeto; complementos: Complement
 export interface ErroCalculo { etapa: number; campo: string; mensagem: string; }
 export const complementosVazios = (): ComplementosCalculo => ({
   residencial: { grupos: [{ unidades: null, area: null, smartStudio: false }] },
-  cargas: {}, potencias: {}, comercial: [], especiais: { pontos: null, potenciaVeKw: null, potenciaCv: null },
+  cargas: {}, potencias: {}, comercial: [], especiais: { pontos: null, potenciaVeKw: null, potenciaCv: null, medidorExclusivo: null },
 });
 const positivo = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const inteiro = (n: unknown): n is number => positivo(n) && Number.isInteger(n);
@@ -122,7 +122,7 @@ export function especiaisParaEnvio(dados: DadosProjeto, c: ComplementosCalculo):
     qtdPontosVe: dados.temVe ? c.especiais.pontos : 0,
     potenciaVeKw: dados.temVe ? c.especiais.potenciaVeKw : null,
     potenciaBombaIncendioCv: dados.temBomba ? c.especiais.potenciaCv : null,
-    medidorExclusivo: dados.temBomba ? (c.especiais.medidorExclusivo ?? false) : null,
+    medidorExclusivo: dados.temBomba ? (c.especiais.medidorExclusivo ?? null) : null,
   };
 }
 

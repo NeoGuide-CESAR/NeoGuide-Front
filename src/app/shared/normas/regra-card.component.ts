@@ -19,7 +19,7 @@ import { PremissaBadgeComponent } from './premissa-badge.component';
     </app-norma-section-card>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
     p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ng-texto); }
     .formula { margin: 12px 0 0; padding: 10px 14px; border-radius: var(--ng-raio-alerta); background: var(--ng-creme); font: 500 13px/1.5 ui-monospace, Consolas, monospace; color: var(--ng-verde-profundo); overflow-x: auto; }
     .premissa { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
