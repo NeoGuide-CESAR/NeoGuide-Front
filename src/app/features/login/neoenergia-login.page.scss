@@ -3,8 +3,9 @@ app-site-header { min-height: 69px; padding-top: 5px; background: var(--ng-verde
 .trocar { display: flex; align-items: center; gap: 8px; color: white; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .trocar:hover { text-decoration: underline; }
 main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 786px; }
-.apresentacao { position: relative; display: flex; align-items: flex-end; padding: 64px 48px 64px var(--ng-gutter); color: white; background: repeating-linear-gradient(135deg, #00442e 0, #00442e 14px, #004a32 14px, #004a32 28px); }
-.foto { position: absolute; top: 40px; left: var(--ng-gutter); color: #70a28e; font-size: 13px; }
+.apresentacao { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 56px 48px 64px var(--ng-gutter); color: white; background: linear-gradient(150deg, #003524 0%, #004e34 55%, #006640 100%); overflow: hidden; }
+.ilustracao { display: flex; align-items: center; gap: 16px; }
+.ilustracao__rotulo { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(88, 204, 142, 0.35); color: #cdeee0; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
 .apresentacao__texto { max-width: 465px; }
 .etiqueta { color: #58cc8e; letter-spacing: 1px; font-size: 14px; font-weight: 700; margin-bottom: 20px; }
 h1 { font-size: clamp(30px, 2.8vw, 40px); line-height: 1.2; font-weight: 700; }
@@ -34,6 +35,6 @@ input:focus-visible { outline: 2px solid var(--ng-link); outline-offset: 2px; }
 .aviso .ms { color: #d95b00; font-size: 18px; }
 .mensagem { margin-top: 16px; padding: 12px; background: var(--ng-info-bg); color: var(--ng-texto); font-size: 14px; line-height: 20px; border-radius: 4px; }
 @media (min-height: 901px) { main { min-height: calc(100dvh - 114px); } }
-@media (max-width: 1000px) { .apresentacao { padding-left: 32px; padding-right: 32px; } .foto { left: 32px; right: 24px; } .acesso { padding-inline: 24px; } .cartao { padding: 24px; } }
-@media (max-width: 760px) { main { grid-template-columns: 1fr; min-height: auto; } .apresentacao { padding: 96px 24px 32px; } .foto { left: 24px; top: 24px; } .apresentacao__texto { max-width: 100%; } h1 { max-width: 480px; } .acesso { padding: 32px 16px; } }
+@media (max-width: 1000px) { .apresentacao { padding-left: 32px; padding-right: 32px; } .acesso { padding-inline: 24px; } .cartao { padding: 24px; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; min-height: auto; } .apresentacao { padding: 40px 24px 32px; } .ilustracao svg { width: 64px; height: 64px; } .apresentacao__texto { max-width: 100%; } h1 { max-width: 480px; } .acesso { padding: 32px 16px; } }
 @media (max-width: 400px) { .trocar { font-size: 12px; gap: 4px; } h2 { font-size: 21px; } .corporativo { font-size: 12px; } }

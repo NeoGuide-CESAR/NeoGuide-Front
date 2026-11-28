@@ -150,16 +150,22 @@ describe('Meu perfil', () => {
     expect(f.nativeElement.querySelector('#erro-senha-atual').textContent).toContain('A senha atual está incorreta.');
   });
 
-  it('CANCELAR pede confirmação quando há alterações e restaura os valores carregados', () => {
+  it('CANCELAR começa desabilitado sem alterações e restaura imediatamente sem window.confirm', () => {
     const { f, c } = abrir();
-    const confirmar = spyOn(window, 'confirm').and.returnValues(false, true);
+    const confirmar = spyOn(window, 'confirm');
+    const btnCancelar = Array.from(f.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find((b) => b.textContent?.trim() === 'Cancelar')!;
+    expect(btnCancelar.disabled).toBeTrue();
+
     alterar(f, c, { nome: 'Outro Nome' });
-    c.cancelar();
-    expect(confirmar).toHaveBeenCalledWith('Descartar alterações?');
-    expect(c.form.getRawValue().nome).toBe('Outro Nome');
-    c.cancelar();
+    expect(btnCancelar.disabled).toBeFalse();
+
+    btnCancelar.click();
+    f.detectChanges();
+    expect(confirmar).not.toHaveBeenCalled();
     expect(c.form.getRawValue().nome).toBe('Maria Souza');
     expect(c.alterado()).toBeFalse();
+    expect(btnCancelar.disabled).toBeTrue();
   });
 
   it('sair da página com alterações não salvas pergunta antes (guard de saída)', () => {

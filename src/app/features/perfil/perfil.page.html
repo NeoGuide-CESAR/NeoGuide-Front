@@ -97,7 +97,7 @@
           </section>
 
           <div class="botoes">
-            <button type="button" class="btn btn--sm btn--contorno" [disabled]="salvando()" (click)="cancelar()">Cancelar</button>
+            <button type="button" class="btn btn--sm btn--contorno" [disabled]="salvando() || !alterado()" (click)="cancelar()">Cancelar</button>
             <button type="submit" class="btn btn--sm btn--primario" [disabled]="!podeSalvar()">
               @if (salvando()) { <span class="giro" aria-hidden="true"></span>Salvando… } @else { Salvar alterações }
             </button>

@@ -87,7 +87,20 @@
         }
       </div>
 
-      <div class="esqueci"><a href="#" class="esqueci__link">Esqueci minha senha</a></div>
+      <div class="esqueci">
+        <button
+          type="button"
+          class="esqueci__link"
+          [attr.aria-expanded]="ajudaAtiva() === 'senha'"
+          (click)="alternarAjuda('senha')"
+        >Esqueci minha senha</button>
+      </div>
+
+      @if (ajudaAtiva() === 'senha') {
+        <p class="info-box" role="status">
+          Para redefinir sua senha, entre em contato com o suporte NeoGuide informando o CPF/CNPJ ou e-mail cadastrado. Após entrar, você também pode alterá-la em Meu perfil.
+        </p>
+      }
 
       <button type="submit" class="ng-btn ng-btn--primario entrar" [disabled]="enviando()">
         @if (enviando()) {
@@ -100,6 +113,19 @@
 
     <p class="centro">Não possui cadastro? <a routerLink="/cadastro" (click)="fechar()">Cadastre-se</a></p>
     <hr class="divisor" />
-    <p class="centro legal">Conheça aqui as nossas <a href="#">Políticas e Avisos de Privacidade</a>.</p>
+    <p class="centro legal">
+      Conheça aqui as nossas
+      <button
+        type="button"
+        class="esqueci__link"
+        [attr.aria-expanded]="ajudaAtiva() === 'privacidade'"
+        (click)="alternarAjuda('privacidade')"
+      >Políticas e Avisos de Privacidade</button>.
+    </p>
+    @if (ajudaAtiva() === 'privacidade') {
+      <p class="info-box" role="status">
+        Os dados cadastrais e técnicos informados no NeoGuide são utilizados exclusivamente para o cálculo de demanda e a análise de projetos de entrada de serviço, em conformidade com a LGPD (Lei nº 13.709/2018).
+      </p>
+    }
   </div>
 </dialog>

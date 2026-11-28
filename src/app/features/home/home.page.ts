@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 
+import { API_BASE } from '../../core/api/api.config';
 import { AuthService } from '../../core/auth/auth.service';
 import { NeoStateService } from '../../core/neo/neo-state.service';
 import { ProjetosService } from '../../core/projetos/projetos.service';
@@ -19,6 +22,7 @@ interface Atalho {
   desabilitado?: boolean;
   destaque?: boolean;
 }
+export interface Aviso { id: number; titulo: string; texto: string; publicadoEm: string; }
 
 /** Home do projetista (artboard 09). */
 @Component({
@@ -31,6 +35,7 @@ interface Atalho {
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
+  private readonly http = inject(HttpClient);
   private readonly projetos = inject(ProjetosService);
   private readonly neo = inject(NeoStateService);
 
@@ -38,9 +43,14 @@ export class HomePage {
   readonly recentes = this.projetos.recentes;
   readonly statusInfo = STATUS_INFO;
   readonly links = LINKS_PRINCIPAIS;
+  readonly avisos = signal<Aviso[]>([]);
 
   constructor() {
     this.projetos.atualizarPainel();
+    this.http
+      .get<Aviso[]>(`${API_BASE}/avisos`)
+      .pipe(catchError(() => of([])))
+      .subscribe((lista) => this.avisos.set(lista ?? []));
   }
 
   readonly indicadores = computed(() => {
