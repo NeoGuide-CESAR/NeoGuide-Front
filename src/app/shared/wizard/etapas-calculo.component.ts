@@ -142,7 +142,11 @@ export class EtapasCalculoComponent {
     this.tentadas.update(t => [...new Set([...t, this.etapa()])]);
     const erro = this.errosDaEtapa[0];
     if (erro) {
-      if (this.etapa() === 2) this.aba.set(this.abas.findIndex(a => a.campos.some(f => f.id === erro.campo)));
+      if (this.etapa() === 2) {
+        const campo = erro.campo.replace(/^potencia-/, '');
+        const idx = this.abas.findIndex(a => a.campos.some(f => f.id === campo));
+        if (idx >= 0) this.aba.set(idx);
+      }
       setTimeout(() => this.elemento.nativeElement.querySelector<HTMLElement>(`[id="${erro.campo}"]`)?.focus());
     }
     return !erro;

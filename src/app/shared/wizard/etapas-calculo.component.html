@@ -25,7 +25,7 @@
       }
     </div>
     <div role="tabpanel" id="painel-cargas" [attr.aria-labelledby]="'aba-' + aba()" class="grade">
-      @for (f of abas[aba()].campos; track f.id) {
+      @for (f of (abas[aba()]?.campos ?? []); track f.id) {
         <div><label [for]="f.id">{{ f.nome }}</label><input [id]="f.id" type="number" min="0" step="1" placeholder="0" [ngModel]="valores().cargas[f.id]" (ngModelChange)="carga(f.id, $event)" [attr.aria-invalid]="!!mensagem(f.id)" [attr.aria-describedby]="'erro-' + f.id"><small class="erro" [id]="'erro-' + f.id">{{ mensagem(f.id) }}</small>
           @if ((valores().cargas[f.id] ?? 0) > 0) {
             <label [for]="'potencia-' + f.id">Potência de cada unidade (kW) *</label><input [id]="'potencia-' + f.id" type="number" min="0.01" step="any" [ngModel]="valores().potencias[f.id]" (ngModelChange)="potencia(f.id, $event)" [attr.aria-invalid]="!!mensagem('potencia-' + f.id)" [attr.aria-describedby]="'erro-potencia-' + f.id"><small class="erro" [id]="'erro-potencia-' + f.id">{{ mensagem('potencia-' + f.id) }}</small>

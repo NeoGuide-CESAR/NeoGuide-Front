@@ -365,4 +365,19 @@ describe('Resultado do cálculo', () => {
     http.expectOne('/api/v1/projects/1/resultado').flush({ regra: 'nao_calculado' }, { status: 404, statusText: 'x' });
     expect(ir).toHaveBeenCalledWith(['/projetos', '1', 'revisao'], { replaceUrl: true });
   });
+
+  it('quando o carregamento falha, memorialHabilitado é false, .acoes não é exibido e gerarMemorial não dispara requisição', () => {
+    const http = configurar();
+    const f = TestBed.createComponent(ResultadoPage);
+    f.componentRef.setInput('id', '1'); f.detectChanges();
+    expect(f.componentInstance.memorialHabilitado()).toBeFalse();
+    http.expectOne('/api/v1/projects/1/resultado').flush('erro', { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(f.componentInstance.falhou()).toBeTrue();
+    expect(f.componentInstance.resultado()).toBeNull();
+    expect(f.componentInstance.memorialHabilitado()).toBeFalse();
+    expect(f.nativeElement.querySelector('.acoes')).toBeNull();
+    f.componentInstance.gerarMemorial();
+    http.expectNone('/api/v1/projects/1/memorial-pdf');
+  });
 });
