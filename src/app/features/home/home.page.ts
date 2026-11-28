@@ -1,21 +1,24 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { NeoStateService } from '../../core/neo/neo-state.service';
 import { ProjetosService } from '../../core/projetos/projetos.service';
 import { STATUS_INFO, StatusProjeto } from '../../core/projetos/projeto.model';
-import { LinkNav, SiteHeaderComponent } from '../../shared/layout/site-header.component';
+import { LINKS_PRINCIPAIS } from '../../shared/layout/links-principais';
+import { SiteHeaderComponent } from '../../shared/layout/site-header.component';
 import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
 
-interface Atalho { icone: string; titulo: string; texto: string; rota?: string; href?: string; destaque?: boolean; }
+interface Atalho {
+  icone: string;
+  titulo: string;
+  texto: string;
+  rota?: string;
+  acao?: () => void;
+  desabilitado?: boolean;
+  destaque?: boolean;
+}
 
 /** Home do projetista (artboard 09). */
 @Component({
@@ -25,34 +28,20 @@ interface Atalho { icone: string; titulo: string; texto: string; rota?: string; 
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
-  host: {
-    '(document:click)': 'fecharMenuSeFora($event)',
-    '(document:keydown.escape)': 'menuAberto.set(false)',
-  },
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
   private readonly projetos = inject(ProjetosService);
-  private readonly router = inject(Router);
-  private readonly el = inject(ElementRef<HTMLElement>);
+  private readonly neo = inject(NeoStateService);
 
-  readonly usuario = this.auth.usuario;
   readonly primeiroNome = this.auth.primeiroNome;
   readonly recentes = this.projetos.recentes;
   readonly statusInfo = STATUS_INFO;
-
-  readonly menuAberto = signal(false);
+  readonly links = LINKS_PRINCIPAIS;
 
   constructor() {
     this.projetos.atualizarPainel();
   }
-
-  readonly links: LinkNav[] = [
-    { rotulo: 'Início', rota: '/inicio' },
-    { rotulo: 'Meus Projetos', rota: '/meus-projetos' },
-    { rotulo: 'Cálculo de Demanda', href: '#', submenu: true },
-    { rotulo: 'Documentos', rota: '/normas' },
-  ];
 
   readonly indicadores = computed(() => {
     const r = this.projetos.resumo();
@@ -75,25 +64,10 @@ export class HomePage {
         texto: rascunho
           ? `${rascunho.nome}: etapa ${rascunho.etapaAtual} de ${rascunho.totalEtapas} do preenchimento.`
           : 'Você não tem cálculos em andamento.',
-        ...(rascunho ? { rota: `/projetos/${rascunho.id}/calculo` } : { href: '#' }),
+        ...(rascunho ? { rota: `/projetos/${rascunho.id}/calculo` } : { desabilitado: true }),
       },
       { icone: 'menu_book', titulo: 'Norma DIS-NOR-053', texto: 'Consulte as normas e tabelas usadas no cálculo.', rota: '/normas/dis-nor-053' },
-      { icone: 'chat', titulo: 'Tirar dúvidas com o Neo', texto: 'Pergunte sobre a norma enquanto preenche.', href: '#' },
+      { icone: 'chat', titulo: 'Tirar dúvidas com o Neo', texto: 'Pergunte sobre a norma enquanto preenche.', acao: () => this.neo.abrirPainel() },
     ];
   });
-
-  alternarMenu(): void {
-    this.menuAberto.update((v) => !v);
-  }
-
-  fecharMenuSeFora(evento: MouseEvent): void {
-    if (!this.menuAberto()) return;
-    const menu = (this.el.nativeElement as HTMLElement).querySelector('.usuario');
-    if (menu && !menu.contains(evento.target as Node)) this.menuAberto.set(false);
-  }
-
-  sair(): void {
-    this.auth.sair();
-    this.router.navigateByUrl('/login');
-  }
 }

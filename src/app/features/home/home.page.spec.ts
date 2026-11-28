@@ -1,19 +1,75 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
+import { AuthService } from '../../core/auth/auth.service';
+import { NeoStateService } from '../../core/neo/neo-state.service';
 import { ProjetosService } from '../../core/projetos/projetos.service';
 import { HomePage } from './home.page';
 
-describe('Home: projetos recentes', () => {
-  it('cada projeto recente leva à mesma rota que o clique em Meus Projetos (/projetos/:id)', () => {
+describe('Home: projetos recentes e navegação', () => {
+  beforeEach(() => {
+    sessionStorage.setItem('neoguide.token', 'token-teste');
+    sessionStorage.setItem('neoguide.sessao', JSON.stringify({ id: '1', nome: 'Maria Souza', email: 'maria@neoguide.com', perfil: 'projetista' }));
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+  });
+
+  afterEach(() => {
+    sessionStorage.removeItem('neoguide.token');
+    sessionStorage.removeItem('neoguide.sessao');
+  });
+
+  it('cada projeto recente leva à mesma rota que o clique em Meus Projetos (/projetos/:id)', () => {
     const projetos = TestBed.inject(ProjetosService) as unknown as { _recentes: { set(v: unknown[]): void } };
     projetos._recentes.set([{ id: '12', nome: 'Residencial Jardim', status: 'rascunho', atualizadoEm: '2026-11-24T10:00:00' }]);
     const f = TestBed.createComponent(HomePage);
     f.detectChanges();
     const link = f.nativeElement.querySelector('a.projeto') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/projetos/12');
+  });
+
+  it('BUG-R2-10: card Tirar dúvidas com o Neo abre o painel via NeoStateService e Continuar cálculo fica desabilitado sem rascunho', () => {
+    const neo = TestBed.inject(NeoStateService);
+    const abrirPainel = spyOn(neo, 'abrirPainel');
+    const f = TestBed.createComponent(HomePage);
+    f.detectChanges();
+
+    const botoesAtalho = Array.from(f.nativeElement.querySelectorAll('button.atalho') as NodeListOf<HTMLButtonElement>);
+    const continuar = botoesAtalho.find(b => b.textContent?.includes('Continuar cálculo'));
+    const tirarDuvidas = botoesAtalho.find(b => b.textContent?.includes('Tirar dúvidas com o Neo'));
+
+    expect(continuar?.disabled).toBeTrue();
+    expect(tirarDuvidas?.disabled).toBeFalse();
+
+    tirarDuvidas!.click();
+    expect(abrirPainel).toHaveBeenCalledTimes(1);
+  });
+
+  it('BUG-R2-10: header centraliza dropdown do usuário (Perfil e Sair) e não há links href="#" mortos', () => {
+    const router = TestBed.inject(Router);
+    const auth = TestBed.inject(AuthService);
+    const navegar = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    const sair = spyOn(auth, 'sair').and.callThrough();
+
+    const f = TestBed.createComponent(HomePage);
+    f.detectChanges();
+
+    expect(f.nativeElement.querySelectorAll('a[href="#"]').length).toBe(0);
+
+    const btnUsuario = f.nativeElement.querySelector('.usuario__btn') as HTMLButtonElement;
+    expect(btnUsuario).not.toBeNull();
+    expect(btnUsuario.textContent).toContain('Maria Souza');
+
+    btnUsuario.click();
+    f.detectChanges();
+
+    const linkPerfil = f.nativeElement.querySelector('#menu-usuario a[href="/perfil"]') as HTMLAnchorElement;
+    expect(linkPerfil).not.toBeNull();
+
+    const btnSair = f.nativeElement.querySelector('#menu-usuario button') as HTMLButtonElement;
+    btnSair.click();
+    expect(sair).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledWith('/login');
   });
 });

@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+
+import { AuthService } from '../../core/auth/auth.service';
 
 export interface LinkNav {
   rotulo: string;
@@ -18,6 +20,10 @@ export interface LinkNav {
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'fecharMenuSeFora($event)',
+    '(document:keydown.escape)': 'menuAberto.set(false)',
+  },
   template: `
     <header class="topo">
       <div class="ng-container topo__inner">
@@ -28,7 +34,40 @@ export interface LinkNav {
           <span class="marca__nome">NeoGuide</span>
           @if (usoInterno()) { <span class="marca__interno">USO INTERNO</span> }
         </a>
-        <div class="topo__acoes"><ng-content /></div>
+        <div class="topo__acoes">
+          <ng-content />
+          @if (auth.autenticado() && !usoInterno()) {
+            <div class="usuario">
+              <button
+                type="button"
+                class="usuario__btn"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="menuAberto()"
+                aria-controls="menu-usuario"
+                (click)="alternarMenu()"
+              >
+                <span class="ms usuario__avatar" aria-hidden="true">account_circle</span>
+                <span class="usuario__nome">{{ auth.usuario()?.nome || 'Meu perfil' }}</span>
+                <span class="ms" aria-hidden="true">{{ menuAberto() ? 'expand_less' : 'expand_more' }}</span>
+              </button>
+
+              @if (menuAberto()) {
+                <ul id="menu-usuario" class="usuario__menu" role="menu">
+                  <li role="none">
+                    <a role="menuitem" routerLink="/perfil" (click)="menuAberto.set(false)">
+                      <span class="ms" aria-hidden="true">person</span>Meu perfil
+                    </a>
+                  </li>
+                  <li role="none">
+                    <button role="menuitem" type="button" (click)="sair()">
+                      <span class="ms" aria-hidden="true">logout</span>Sair
+                    </button>
+                  </li>
+                </ul>
+              }
+            </div>
+          }
+        </div>
       </div>
     </header>
 
@@ -97,6 +136,57 @@ export interface LinkNav {
 
     .topo__acoes { display: flex; align-items: center; gap: 12px; }
 
+    .usuario { position: relative; }
+    .usuario__btn {
+      min-height: 40px;
+      padding: 0 10px 0 6px;
+      border: 0;
+      border-radius: 4px;
+      background: var(--ng-verde-escuro);
+      color: var(--ng-branco);
+      font: 500 16px var(--ng-fonte);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .usuario__btn .ms { font-size: 22px; }
+    .usuario__btn .usuario__avatar { font-size: 26px; }
+    .usuario__btn:hover { background: var(--ng-verde-profundo); }
+    .usuario__btn:focus-visible { outline: 3px solid var(--ng-branco); outline-offset: 2px; }
+    .usuario__menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 20;
+      min-width: 200px;
+      margin: 0;
+      padding: 6px;
+      list-style: none;
+      background: var(--ng-branco);
+      border: 1px solid var(--ng-borda);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 16, 11, 0.16);
+    }
+    .usuario__menu a, .usuario__menu button {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ng-texto);
+      font: 500 15px var(--ng-fonte);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .usuario__menu a .ms, .usuario__menu button .ms { font-size: 20px; color: var(--ng-verde-escuro); }
+    .usuario__menu a:hover, .usuario__menu a:focus-visible,
+    .usuario__menu button:hover, .usuario__menu button:focus-visible { background: var(--ng-verde-claro); outline: 0; }
+
     .nav { border-bottom: 5px solid var(--ng-verde-escuro); }
     .nav__lista {
       list-style: none;
@@ -136,8 +226,29 @@ export interface LinkNav {
   `,
 })
 export class SiteHeaderComponent {
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly el = inject(ElementRef<HTMLElement>);
+
   readonly usoInterno = input(false);
   readonly links = input<LinkNav[]>([]);
   /** Marca o primeiro link como ativo quando não há rotas (página pública). */
   readonly destacarPrimeiro = input(false);
+  readonly menuAberto = signal(false);
+
+  alternarMenu(): void {
+    this.menuAberto.update((v) => !v);
+  }
+
+  fecharMenuSeFora(evento: MouseEvent): void {
+    if (!this.menuAberto()) return;
+    const menu = (this.el.nativeElement as HTMLElement).querySelector('.usuario');
+    if (menu && !menu.contains(evento.target as Node)) this.menuAberto.set(false);
+  }
+
+  sair(): void {
+    this.menuAberto.set(false);
+    this.auth.sair();
+    void this.router.navigateByUrl('/login');
+  }
 }

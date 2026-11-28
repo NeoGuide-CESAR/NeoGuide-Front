@@ -154,7 +154,12 @@ export class RevisaoPage implements OnInit {
   }
 
   voltar(): void {
-    const d = WizardRoutes.etapa(this.id(), 5);
+    const estados = this.projeto()?.api.etapas ?? [];
+    let indice = 4;
+    while (indice > 0 && (!this.passoAplicavel(indice) || estados.find(e => e.numero === indice + 1)?.estado === 'NAO_SE_APLICA')) {
+      indice--;
+    }
+    const d = WizardRoutes.etapa(this.id(), indice + 1);
     void this.router.navigate(d.commands, d.extras);
   }
 
