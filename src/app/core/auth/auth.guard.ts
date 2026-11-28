@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
-import { ROTA_INICIAL } from './return-url';
+import { rotaInicialDoPerfil } from './return-url';
 
 /** Só deixa entrar quem está logado; senão manda para /login, guardando a rota pedida. */
 export const authGuard: CanActivateFn = (_rota, estado) => {
@@ -14,5 +14,7 @@ export const authGuard: CanActivateFn = (_rota, estado) => {
 /** Quem já está logado não precisa ver o login de novo. */
 export const visitanteGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.autenticado() ? inject(Router).createUrlTree([ROTA_INICIAL]) : true;
+  return auth.autenticado()
+    ? inject(Router).createUrlTree([rotaInicialDoPerfil(auth.usuario()?.perfil)])
+    : true;
 };

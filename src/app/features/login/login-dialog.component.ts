@@ -13,7 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 
 import { AuthService, ErroAutenticacao } from '../../core/auth/auth.service';
-import { ROTA_INICIAL, sanitizarRetorno } from '../../core/auth/return-url';
+import { rotaInicialDoPerfil, sanitizarRetorno } from '../../core/auth/return-url';
 import { documentoOuEmailValidator } from '../../shared/validators/documento.validator';
 
 /** Mensagem genérica de credenciais: não revela qual campo está errado (decisão de segurança). */
@@ -117,9 +117,9 @@ export class LoginDialogComponent {
       .entrar(this.form.getRawValue())
       .pipe(finalize(() => this.enviando.set(false)))
       .subscribe({
-        next: () => {
+        next: (usuario) => {
           this.fechar();
-          this.router.navigateByUrl(sanitizarRetorno(this.returnUrl()) ?? ROTA_INICIAL);
+          this.router.navigateByUrl(sanitizarRetorno(this.returnUrl()) ?? rotaInicialDoPerfil(usuario.perfil));
         },
         error: (erro: unknown) => this.falharLogin(erro),
       });
