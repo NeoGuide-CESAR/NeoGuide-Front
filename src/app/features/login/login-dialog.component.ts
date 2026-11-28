@@ -51,6 +51,7 @@ export class LoginDialogComponent {
   readonly erroCredenciais = signal(false);
   readonly textoErroCredenciais = ERRO_CREDENCIAIS;
   readonly erroServidor = signal<string | null>(null);
+  readonly ajudaAtiva = signal<'senha' | 'privacidade' | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     documento: ['', [Validators.required, documentoOuEmailValidator]],
@@ -70,7 +71,12 @@ export class LoginDialogComponent {
   /** Disparado pelo evento `close` do <dialog> (botão X, ESC ou fechar()). */
   aoFechar(): void {
     this.erroServidor.set(null);
+    this.ajudaAtiva.set(null);
     this.fechou.emit();
+  }
+
+  alternarAjuda(tipo: 'senha' | 'privacidade'): void {
+    this.ajudaAtiva.update((atual) => (atual === tipo ? null : tipo));
   }
 
   /** Clique fora da janela (no backdrop) também fecha. */

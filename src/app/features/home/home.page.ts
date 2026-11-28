@@ -7,8 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 
+import { API_BASE } from '../../core/api/api.config';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProjetosService } from '../../core/projetos/projetos.service';
 import { STATUS_INFO, StatusProjeto } from '../../core/projetos/projeto.model';
@@ -16,6 +19,7 @@ import { LinkNav, SiteHeaderComponent } from '../../shared/layout/site-header.co
 import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
 
 interface Atalho { icone: string; titulo: string; texto: string; rota?: string; href?: string; destaque?: boolean; }
+export interface Aviso { id: number; titulo: string; texto: string; publicadoEm: string; }
 
 /** Home do projetista (artboard 09). */
 @Component({
@@ -32,6 +36,7 @@ interface Atalho { icone: string; titulo: string; texto: string; rota?: string; 
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
+  private readonly http = inject(HttpClient);
   private readonly projetos = inject(ProjetosService);
   private readonly router = inject(Router);
   private readonly el = inject(ElementRef<HTMLElement>);
@@ -42,9 +47,14 @@ export class HomePage {
   readonly statusInfo = STATUS_INFO;
 
   readonly menuAberto = signal(false);
+  readonly avisos = signal<Aviso[]>([]);
 
   constructor() {
     this.projetos.atualizarPainel();
+    this.http
+      .get<Aviso[]>(`${API_BASE}/avisos`)
+      .pipe(catchError(() => of([])))
+      .subscribe((lista) => this.avisos.set(lista ?? []));
   }
 
   readonly links: LinkNav[] = [

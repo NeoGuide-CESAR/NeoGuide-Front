@@ -36,6 +36,7 @@ a { color: var(--ng-link); }
 a:hover { color: var(--ng-verde-profundo); }
 
 h1, h2, h3, p { margin: 0; }
+dialog { margin: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

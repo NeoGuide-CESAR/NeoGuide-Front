@@ -22,8 +22,10 @@ export interface LinkNav {
     <header class="topo">
       <div class="ng-container topo__inner">
         <a routerLink="/" class="marca" aria-label="NeoGuide — página inicial">
-          <!-- Troque pelo SVG oficial: <img src="assets/logo-neoenergia.svg" alt="Neoenergia"> -->
-          <span class="marca__logo" aria-hidden="true">LOGO NEOENERGIA</span>
+          <span class="marca__logo" aria-hidden="true">
+            <svg width="22" height="25" viewBox="0 0 30 34" aria-hidden="true"><path d="M4 30C0 20 6 8 16 4c-2 8 0 14 6 18-4 6-12 9-18 8z" fill="#00a443"/><path d="M18 2c8 6 10 16 4 24-5-5-6-14-4-24z" fill="#f7931e"/></svg>
+            <span>Neoenergia</span>
+          </span>
           <span class="marca__div" aria-hidden="true"></span>
           <span class="marca__nome">NeoGuide</span>
           @if (usoInterno()) { <span class="marca__interno">USO INTERNO</span> }
@@ -81,14 +83,17 @@ export interface LinkNav {
     .marca:hover { color: var(--ng-branco); }
     .marca:focus-visible { outline: 3px solid var(--ng-branco); outline-offset: 4px; border-radius: 4px; }
     .marca__logo {
-      height: 32px;
+      height: 36px;
       padding: 0 12px;
-      border: 1.5px dashed var(--ng-branco);
       border-radius: 4px;
-      font-size: 12px;
-      font-weight: 500;
+      background: var(--ng-branco);
+      color: var(--ng-verde-profundo);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
       display: flex;
       align-items: center;
+      gap: 6px;
       white-space: nowrap;
     }
     .marca__div { width: 1px; height: 24px; background: var(--ng-branco); opacity: .6; }
