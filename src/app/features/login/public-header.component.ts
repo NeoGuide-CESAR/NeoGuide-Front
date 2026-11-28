@@ -39,6 +39,11 @@ export class PublicHeaderComponent {
     this.menuMobile.set(false);
   }
 
+  irParaAjuda(): void {
+    this.fecharMenus();
+    document.getElementById('ajuda')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
   fecharComTeclado(): void {
     if (this.submenu() !== null) {
       this.submenu.set(null);

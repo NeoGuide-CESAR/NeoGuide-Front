@@ -42,7 +42,7 @@ export const MENSAGEM_SAIDA = 'O cálculo ainda está em andamento. Sair mesmo a
     .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
   `],
   template: `
-    <app-site-header [links]="links"><a class="usuario" routerLink="/perfil"><span class="ms" aria-hidden="true">account_circle</span>{{ auth.usuario()?.nome || 'Meu perfil' }}<span class="ms" aria-hidden="true">expand_more</span></a></app-site-header>
+    <app-site-header [links]="links" />
     <main class="conteudo">
       @if (estado() === 'calculando') {
         <section class="centro" role="status" aria-live="polite">

@@ -1,32 +1,4 @@
-<app-site-header [links]="links">
-  <div class="usuario">
-    <button
-      type="button"
-      class="usuario__btn"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuAberto()"
-      aria-controls="menu-usuario"
-      (click)="alternarMenu()"
-    >
-      <span class="ms usuario__avatar" aria-hidden="true">account_circle</span>
-      <span class="usuario__nome">{{ usuario()?.nome }}</span>
-      <span class="ms" aria-hidden="true">{{ menuAberto() ? 'expand_less' : 'expand_more' }}</span>
-    </button>
-
-    @if (menuAberto()) {
-      <ul id="menu-usuario" class="usuario__menu" role="menu">
-        <li role="none">
-          <a role="menuitem" routerLink="/perfil"><span class="ms" aria-hidden="true">person</span>Meu perfil</a>
-        </li>
-        <li role="none">
-          <button role="menuitem" type="button" (click)="sair()">
-            <span class="ms" aria-hidden="true">logout</span>Sair
-          </button>
-        </li>
-      </ul>
-    }
-  </div>
-</app-site-header>
+<app-site-header [links]="links" />
 
 <main class="ng-container conteudo">
   <!-- Saudação + indicadores -->
@@ -63,20 +35,27 @@
               <span class="atalho__texto">{{ a.texto }}</span>
             </a>
           } @else {
-            <a class="ng-card atalho" [class.atalho--destaque]="a.destaque" [href]="a.href">
+            <button
+              type="button"
+              class="ng-card atalho"
+              [class.atalho--destaque]="a.destaque"
+              [class.atalho--desabilitado]="a.desabilitado"
+              [disabled]="a.desabilitado"
+              (click)="a.acao?.()"
+            >
               <span class="atalho__topo">
                 <span class="ms" aria-hidden="true">{{ a.icone }}</span>
                 <span class="atalho__titulo">{{ a.titulo }}</span>
               </span>
               <span class="atalho__texto">{{ a.texto }}</span>
-            </a>
+            </button>
           }
         </li>
       }
     </ul>
   </section>
 
-  <div class="duas-colunas">
+  <div class="duas-colunas" [class.duas-colunas--unica]="!avisos().length">
     <!-- Projetos recentes -->
     <section class="secao" aria-labelledby="recentes">
       <div class="secao__cabecalho">
@@ -111,17 +90,27 @@
     </section>
 
     <!-- Novidades -->
-    <section class="secao" aria-labelledby="novidades">
-      <h2 id="novidades" class="ng-titulo-secao">Novidades</h2>
-      <article class="novidade">
-        <div class="novidade__img" aria-hidden="true">[imagem]</div>
-        <div class="novidade__corpo">
-          <span class="novidade__tag">NORMA</span>
-          <h3>[Título de um aviso sobre a norma ou o sistema]</h3>
-          <a href="#" class="ver-todos">Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span></a>
+    @if (avisos().length) {
+      <section class="secao" aria-labelledby="novidades">
+        <h2 id="novidades" class="ng-titulo-secao">Novidades</h2>
+        <div class="novidades-lista">
+          @for (aviso of avisos(); track aviso.id) {
+            <article class="novidade">
+              <div class="novidade__corpo">
+                <span class="novidade__meta">
+                  <span class="novidade__tag">AVISO</span>
+                  @if (aviso.publicadoEm) {
+                    <time [attr.datetime]="aviso.publicadoEm">{{ aviso.publicadoEm | date: 'dd/MM/yyyy' }}</time>
+                  }
+                </span>
+                <h3>{{ aviso.titulo }}</h3>
+                <p class="novidade__texto">{{ aviso.texto }}</p>
+              </div>
+            </article>
+          }
         </div>
-      </article>
-    </section>
+      </section>
+    }
   </div>
 </main>
 

@@ -148,6 +148,34 @@ describe('Revisão (etapa 6)', () => {
     http.verify();
   });
 
+  it('BUG-R2-05: VOLTAR na Revisão pula Etapa 5 NAO_SE_APLICA e navega para etapa-4 em projeto simples', () => {
+    const http = configurar();
+    const f = TestBed.createComponent(RevisaoPage);
+    f.componentRef.setInput('id', '1');
+    f.detectChanges();
+    http.expectOne('/api/v1/projects/1').flush({
+      ...PROJETO,
+      possuiVe: false,
+      possuiIncendio: false,
+      etapas: [
+        { numero: 1, nome: 'Projeto', estado: 'CONCLUIDA' },
+        { numero: 2, nome: 'Residencial', estado: 'CONCLUIDA' },
+        { numero: 3, nome: 'Área comum', estado: 'CONCLUIDA' },
+        { numero: 4, nome: 'Comercial', estado: 'CONCLUIDA' },
+        { numero: 5, nome: 'VE e bomba', estado: 'NAO_SE_APLICA' },
+      ],
+    });
+    http.expectOne('/api/v1/projects/1/etapas').flush(ETAPAS);
+    http.expectOne('/api/v1/projects/1/validacao-normativa').flush(VALIDACAO_OK);
+    f.detectChanges();
+
+    const router = TestBed.inject(Router);
+    const ir = spyOn(router, 'navigate').and.resolveTo(true);
+    f.componentInstance.voltar();
+    expect(ir).toHaveBeenCalledWith(['/projetos', '1', 'etapa-4'], { queryParams: {} });
+    http.verify();
+  });
+
   it('a contagem do banner é exatamente o número de mensagens exibidas nos cartões', () => {
     const http = configurar();
     const itens = [
@@ -364,5 +392,20 @@ describe('Resultado do cálculo', () => {
     f.componentRef.setInput('id', '1'); f.detectChanges();
     http.expectOne('/api/v1/projects/1/resultado').flush({ regra: 'nao_calculado' }, { status: 404, statusText: 'x' });
     expect(ir).toHaveBeenCalledWith(['/projetos', '1', 'revisao'], { replaceUrl: true });
+  });
+
+  it('quando o carregamento falha, memorialHabilitado é false, .acoes não é exibido e gerarMemorial não dispara requisição', () => {
+    const http = configurar();
+    const f = TestBed.createComponent(ResultadoPage);
+    f.componentRef.setInput('id', '1'); f.detectChanges();
+    expect(f.componentInstance.memorialHabilitado()).toBeFalse();
+    http.expectOne('/api/v1/projects/1/resultado').flush('erro', { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(f.componentInstance.falhou()).toBeTrue();
+    expect(f.componentInstance.resultado()).toBeNull();
+    expect(f.componentInstance.memorialHabilitado()).toBeFalse();
+    expect(f.nativeElement.querySelector('.acoes')).toBeNull();
+    f.componentInstance.gerarMemorial();
+    http.expectNone('/api/v1/projects/1/memorial-pdf');
   });
 });

@@ -65,5 +65,30 @@ th { color: #625d58; font-weight: 500; }
 .aviso-info .ms { color: var(--ng-info); font-size: 24px; }
 .adicionar:disabled { opacity: .5; cursor: not-allowed; }
 
-.ver-tabela { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--ng-link); }
+.ver-tabela { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0; font-size: 13px; font-weight: 700; color: var(--ng-link); text-decoration: underline; }
 .ver-tabela .ms { font-size: 16px; }
+
+.dialogo-quadro35 {
+  padding: 0;
+  border: 1px solid #ded4cc;
+  border-radius: 8px;
+  max-width: 560px;
+  width: calc(100% - 32px);
+  max-height: 85dvh;
+  box-shadow: 0 12px 32px rgba(0, 16, 11, 0.22);
+}
+.dialogo-quadro35::backdrop { background: rgba(0, 16, 11, 0.45); }
+.dialogo-quadro35__corpo { display: flex; flex-direction: column; max-height: 85dvh; padding: 20px 24px; gap: 16px; }
+.dialogo-quadro35__cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dialogo-quadro35__cabecalho h2 { margin: 0; font-size: 18px; color: #00402a; }
+.dialogo-quadro35__sub { margin: 4px 0 0; font-size: 13px; color: #625d58; }
+.dialogo-quadro35__fechar { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: #625d58; }
+.dialogo-quadro35__fechar:hover { background: #f3ede8; color: #00402a; }
+.dialogo-quadro35__tabela { overflow-y: auto; max-height: 55dvh; }
+.dialogo-quadro35__tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
+.dialogo-quadro35__estado { margin: 8px 0; color: #625d58; font-size: 14px; }
+.dialogo-quadro35__erro { padding: 14px 16px; border-radius: 5px; background: #fff0ef; color: #a41f1f; font-size: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.dialogo-quadro35__erro p { margin: 0; }
+.dialogo-quadro35__tentar { padding: 8px 14px; border-radius: 4px; background: #008435; color: #fff; font-size: 13px; font-weight: 700; }
+.dialogo-quadro35__rodape { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid #eee8e2; }
+.dialogo-quadro35__btn-fechar { padding: 8px 16px; border-radius: 4px; background: #00402a; color: #fff; font-size: 13px; font-weight: 700; }

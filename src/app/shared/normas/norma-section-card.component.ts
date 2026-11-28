@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     </section>
   `,
   styles: [`
-    :host { display: block; scroll-margin-top: 16px; }
+    :host { display: block; min-width: 0; scroll-margin-top: 16px; }
     .cartao { padding: 24px; background: var(--ng-branco); border: 1px solid var(--ng-borda); border-radius: var(--ng-raio-card); transition: background-color .4s; }
     .cartao.destacada { background: var(--ng-verde-menta); }
     header { margin-bottom: 16px; }

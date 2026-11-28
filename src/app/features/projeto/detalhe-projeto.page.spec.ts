@@ -208,4 +208,46 @@ describe('Detalhamento do projeto', () => {
     expect(f.nativeElement.querySelector('.esqueleto')).not.toBeNull();
     http.match(() => true); f.destroy();
   }));
+
+  it('BUG-R2-05: oculta botão Preencher e bloqueia navegação quando a etapa está BLOQUEADA', () => {
+    const http = configurar();
+    const f = TestBed.createComponent(DetalheProjetoPage);
+    f.componentRef.setInput('id', '1'); f.detectChanges();
+    http.expectOne('/api/v1/projects/1').flush({
+      ...PROJETO,
+      possuiVe: true,
+      etapas: [
+        { numero: 1, nome: 'Projeto', estado: 'CONCLUIDA' },
+        { numero: 2, nome: 'Residencial', estado: 'ATUAL' },
+        { numero: 3, nome: 'Área comum', estado: 'BLOQUEADA' },
+        { numero: 4, nome: 'Comercial', estado: 'BLOQUEADA' },
+        { numero: 5, nome: 'VE e bomba', estado: 'BLOQUEADA' },
+      ],
+    });
+    http.expectOne('/api/v1/projects/1/etapas').flush({
+      ...ETAPAS,
+      cargasEspeciais: { qtdPontosVe: null, potenciaVeKw: null, potenciaBombaIncendioCv: null, potenciaSolarInversorKw: null, medidorExclusivo: null },
+    });
+    http.expectOne('/api/v1/projects/1/resultado').flush({ regra: 'nao_calculado' }, { status: 404, statusText: 'Not Found' });
+    f.detectChanges();
+
+    const botoesPreencher = Array.from(f.nativeElement.querySelectorAll('button.link') as NodeListOf<HTMLButtonElement>);
+    expect(botoesPreencher.length).toBe(0);
+
+    const router = TestBed.inject(Router);
+    const ir = spyOn(router, 'navigate').and.resolveTo(true);
+    f.componentInstance.preencher(5);
+    expect(ir).not.toHaveBeenCalled();
+    http.verify();
+  });
+
+  it('BUG-R2-08: botão VOLTAR sempre navega de forma determinística para /meus-projetos', () => {
+    const http = configurar();
+    const f = abrir(http);
+    const router = TestBed.inject(Router);
+    const ir = spyOn(router, 'navigate').and.resolveTo(true);
+    (f.nativeElement.querySelector('.voltar button') as HTMLButtonElement).click();
+    expect(ir).toHaveBeenCalledWith(['/meus-projetos']);
+    http.verify();
+  });
 });

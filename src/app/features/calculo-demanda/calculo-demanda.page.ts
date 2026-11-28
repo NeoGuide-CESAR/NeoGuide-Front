@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, debounceTime, forkJoin, of, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs/operators';
 
 import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
-import { AuthService } from '../../core/auth/auth.service';
+import { LINKS_PRINCIPAIS } from '../../shared/layout/links-principais';
 import { DadosProjeto, dadosVazios } from '../../core/projetos/dados-projeto';
 import { RascunhosProjetoService } from '../../core/projetos/rascunhos-projeto.service';
 import { ProjetosService } from '../../core/projetos/projetos.service';
@@ -14,7 +14,7 @@ import { ComplementosCalculo, RascunhoCalculo, complementosVazios, cargasDoServi
 import { CalculoService } from '../../core/calculo/calculo.service';
 import { EtapasApi } from '../../core/calculo/calculo.api';
 
-import { LinkNav, SiteHeaderComponent } from '../../shared/layout/site-header.component';
+import { SiteHeaderComponent } from '../../shared/layout/site-header.component';
 import { ETAPAS_CALCULO_DEMANDA, WizardBodyComponent, WizardBreadcrumbItem } from '../../shared/wizard/wizard-body.component';
 import { EtapaEstadoApi } from '../../core/projetos/projetos.api';
 import { SnackbarService } from '../../core/ui/snackbar.service';
@@ -31,7 +31,7 @@ const ID_DO_BACK = /^\d+$/;
 @Component({
   selector: 'app-calculo-demanda-page',
   standalone: true,
-  imports: [SiteHeaderComponent, SiteFooterComponent, WizardBodyComponent, RouterLink, SnackbarComponent],
+  imports: [SiteHeaderComponent, SiteFooterComponent, WizardBodyComponent, SnackbarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calculo-demanda.page.html',
   styleUrl: './calculo-demanda.page.scss',
@@ -49,7 +49,6 @@ export class CalculoDemandaPage {
   readonly etapaRedirecionada = signal<number | null>(null);
   /** Alterações aguardam um instante e a gravação anterior é cancelada quando chega outra. */
   private readonly alteracoes = new Subject<RascunhoCalculo>();
-  readonly auth = inject(AuthService);
 
   readonly dados = signal(dadosVazios());
   readonly complementos = signal(complementosVazios());
@@ -93,12 +92,7 @@ export class CalculoDemandaPage {
     }, { allowSignalWrites: true });
   }
 
-  readonly links: LinkNav[] = [
-    { rotulo: 'Início', rota: '/inicio' },
-    { rotulo: 'Meus Projetos', rota: '/meus-projetos' },
-    { rotulo: 'Cálculo de Demanda', href: '#', submenu: true },
-    { rotulo: 'Documentos', rota: '/normas' },
-  ];
+  readonly links = LINKS_PRINCIPAIS;
 
   readonly breadcrumbWizard = computed<WizardBreadcrumbItem[]>(() => [
     { label: 'Meus Projetos', href: '/meus-projetos' },
@@ -136,8 +130,8 @@ export class CalculoDemandaPage {
           this.idProjeto = novoId;
           this.nomeProjeto.set(dados.nome);
           this.edicao.set(true);
-          this.wizard?.confirmarSalvamento();
-          void this.router.navigate(['/projetos', novoId, 'calculo'], { replaceUrl: true });
+          if (this.wizard) this.wizard.confirmarSalvamento();
+          else void this.router.navigate(['/projetos', novoId, 'etapa-2'], { replaceUrl: true });
         },
         error: (erro: unknown) => this.falharSalvamento(erro),
       });
@@ -158,16 +152,27 @@ export class CalculoDemandaPage {
   private gravar(rascunho: RascunhoCalculo): Observable<unknown> {
     const id = this.idProjeto!;
     const { dados, complementos } = rascunho;
-    const gravacoes: Observable<unknown>[] = [this.projetos.atualizar(id, dados)];
-    const tipologias = tipologiasParaEnvio(dados, complementos);
-    if (tipologias) gravacoes.push(this.projetos.salvarResidencial(id, tipologias));
-    const cargas = cargasParaEnvio(dados, complementos);
-    if (cargas) gravacoes.push(this.projetos.salvarAreaComum(id, cargas));
-    const espacos = espacosComerciaisParaEnvio(dados, complementos);
-    if (espacos) gravacoes.push(this.projetos.salvarComercial(id, espacos));
-    const especiais = especiaisParaEnvio(dados, complementos);
-    if (especiais) gravacoes.push(this.projetos.salvarEspeciais(id, especiais));
-    return forkJoin(gravacoes).pipe(
+    const etapaUnica = this.origem() === 'revisao' ? (this.wizard?.etapaAtual() ?? this.etapaInicial()) : null;
+    const gravacoes: Observable<unknown>[] = [];
+    if (etapaUnica === null || etapaUnica === 0) gravacoes.push(this.projetos.atualizar(id, dados));
+    if (etapaUnica === null || etapaUnica === 1) {
+      const tipologias = tipologiasParaEnvio(dados, complementos);
+      if (tipologias) gravacoes.push(this.projetos.salvarResidencial(id, tipologias));
+    }
+    if (etapaUnica === null || etapaUnica === 2) {
+      const cargas = cargasParaEnvio(dados, complementos);
+      if (cargas) gravacoes.push(this.projetos.salvarAreaComum(id, cargas));
+    }
+    if (etapaUnica === null || etapaUnica === 3) {
+      const espacos = espacosComerciaisParaEnvio(dados, complementos);
+      if (espacos) gravacoes.push(this.projetos.salvarComercial(id, espacos));
+    }
+    if (etapaUnica === null || etapaUnica === 4) {
+      const especiais = especiaisParaEnvio(dados, complementos);
+      if (especiais) gravacoes.push(this.projetos.salvarEspeciais(id, especiais));
+    }
+    const execucao: Observable<unknown> = gravacoes.length ? forkJoin(gravacoes) : of(null);
+    return execucao.pipe(
       tap(() => {
         this.nomeProjeto.set(dados.nome);
         this.erro.set('');
@@ -201,15 +206,26 @@ export class CalculoDemandaPage {
     this.projetos.buscar(this.idProjeto).subscribe({ next: c => this.estadosEtapas.set(c.api.etapas ?? []), error: () => undefined });
   }
 
-  /** Guarda o estado e, se a etapa pedida pela URL estiver bloqueada, abre a primeira não concluída. */
+  /** Guarda o estado e, se a etapa pedida pela URL estiver bloqueada, abre a primeira não concluída e sincroniza a URL. */
   private aplicarEstados(estados: EtapaEstadoApi[]): void {
     this.estadosEtapas.set(estados);
     if (!estados.length) return;
     const pedida = this.etapaInicial() + 1;
     if (estados.find(e => e.numero === pedida)?.estado !== 'BLOQUEADA') return;
     const primeira = estados.find(e => e.estado !== 'CONCLUIDA' && e.estado !== 'NAO_SE_APLICA');
-    this.etapaRedirecionada.set((primeira?.numero ?? 1) - 1);
+    const destino = primeira?.numero ?? 1;
+    this.etapaRedirecionada.set(destino - 1);
     this.snackbar.mostrar('Conclua as etapas anteriores primeiro.');
+    const id = this.id() ?? this.idProjeto;
+    if (id) void this.router.navigate(['/projetos', id, `etapa-${destino}`], { replaceUrl: true });
+  }
+
+  /** Mantém a URL /projetos/:id/etapa-N sincronizada quando o usuário navega entre etapas no wizard. */
+  sincronizarUrlEtapa(indice: number): void {
+    const id = this.idProjeto ?? this.id();
+    const destino = indice + 1;
+    if (!id || !ID_DO_BACK.test(id) || destino < 1 || destino > 5) return;
+    void this.router.navigate(['/projetos', id, `etapa-${destino}`], { replaceUrl: true });
   }
 
   /** Chamado pelo guard de saída: com alteração ainda não confirmada pelo servidor, pergunta antes de sair. */
@@ -259,7 +275,7 @@ export class CalculoDemandaPage {
     }
     if (etapas?.areaComum.cargas.length) Object.assign(c, cargasDoServidor(etapas.areaComum.cargas));
     const e = etapas?.cargasEspeciais;
-    if (e) c.especiais = { pontos: e.qtdPontosVe || null, potenciaVeKw: e.potenciaVeKw, potenciaCv: e.potenciaBombaIncendioCv };
+    if (e) c.especiais = { pontos: e.qtdPontosVe || null, potenciaVeKw: e.potenciaVeKw, potenciaCv: e.potenciaBombaIncendioCv, medidorExclusivo: e.medidorExclusivo };
     return c;
   }
 

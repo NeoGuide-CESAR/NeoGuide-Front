@@ -17,8 +17,9 @@ import { mensagemDeErro } from '../../core/projetos/projetos.api';
 import { Projeto, STATUS_INFO, StatusProjeto } from '../../core/projetos/projeto.model';
 import { ProjetosService } from '../../core/projetos/projetos.service';
 import { SnackbarService } from '../../core/ui/snackbar.service';
+import { LINKS_PRINCIPAIS } from '../../shared/layout/links-principais';
 import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
-import { LinkNav, SiteHeaderComponent } from '../../shared/layout/site-header.component';
+import { SiteHeaderComponent } from '../../shared/layout/site-header.component';
 import { SnackbarComponent } from '../../shared/ui/snackbar.component';
 
 const CHIPS: { valor: FiltroStatus; rotulo: string }[] = [
@@ -67,12 +68,7 @@ export class MeusProjetosPage {
   private readonly snackbar = inject(SnackbarService);
   private readonly dialogoExclusao = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoExclusao');
 
-  readonly links: LinkNav[] = [
-    { rotulo: 'Início', rota: '/inicio' },
-    { rotulo: 'Meus Projetos', rota: '/meus-projetos' },
-    { rotulo: 'Cálculo de Demanda', href: '#', submenu: true },
-    { rotulo: 'Documentos', rota: '/normas' },
-  ];
+  readonly links = LINKS_PRINCIPAIS;
 
   readonly chips = CHIPS;
   readonly ordens = OPCOES_ORDEM;
@@ -158,10 +154,7 @@ export class MeusProjetosPage {
   }
 
   voltar(): void {
-    // Angular grava navigationId no history.state; se for maior que 1, há uma página anterior do próprio app.
-    const temAnterior = Number(history.state?.navigationId ?? 0) > 1;
-    if (temAnterior) history.back();
-    else void this.router.navigate(['/inicio']);
+    void this.router.navigate(['/inicio']);
   }
 
   buscar(evento: Event): void {
@@ -245,9 +238,9 @@ export class MeusProjetosPage {
     });
   }
 
-  /** Mantém a busca digitada e a URL sincronizadas, sem perder o foco do campo. */
+  /** Mantém a busca digitada e a URL sincronizadas, sem poluir o histórico do navegador. */
   private atualizarUrl(parametros: ParametrosListagem): void {
     const queryParams: Params = paraQueryParams(parametros);
-    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 }

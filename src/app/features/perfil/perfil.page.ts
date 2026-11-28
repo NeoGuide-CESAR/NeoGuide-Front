@@ -195,7 +195,6 @@ export class PerfilPage implements OnInit {
 
   cancelar(): void {
     if (!this.alterado()) return;
-    if (!window.confirm(MENSAGEM_DESCARTAR)) return;
     this.restaurar();
   }
 

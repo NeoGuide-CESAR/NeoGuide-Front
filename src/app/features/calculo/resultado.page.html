@@ -1,4 +1,4 @@
-<app-site-header [links]="links"><a class="usuario" routerLink="/perfil"><span class="ms" aria-hidden="true">account_circle</span>{{ auth.usuario()?.nome || 'Meu perfil' }}<span class="ms" aria-hidden="true">expand_more</span></a></app-site-header>
+<app-site-header [links]="links" />
 
 <main class="conteudo">
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -12,12 +12,14 @@
       <h1>Resultado do cálculo</h1>
       @if (resultado()) { <app-status-badge [tipo]="desatualizado() ? 'desatualizado' : 'calculado'" /> }
     </div>
-    <div class="acoes">
-      <button type="button" class="btn btn--contorno" (click)="revisar()"><span class="ms" aria-hidden="true">edit</span>Revisar dados</button>
-      <button type="button" class="btn btn--escuro" [disabled]="!memorialHabilitado()" (click)="gerarMemorial()">
-        @if (gerando()) { Gerando… } @else { <span class="ms" aria-hidden="true">description</span>Gerar memorial }
-      </button>
-    </div>
+    @if (resultado()) {
+      <div class="acoes">
+        <button type="button" class="btn btn--contorno" (click)="revisar()"><span class="ms" aria-hidden="true">edit</span>Revisar dados</button>
+        <button type="button" class="btn btn--escuro" [disabled]="!memorialHabilitado()" (click)="gerarMemorial()">
+          @if (gerando()) { Gerando… } @else { <span class="ms" aria-hidden="true">description</span>Gerar memorial }
+        </button>
+      </div>
+    }
   </div>
 
   @if (falhou()) {

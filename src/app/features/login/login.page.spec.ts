@@ -62,17 +62,45 @@ describe('Página pública do NeoGuide', () => {
     expect(root.querySelectorAll('.help-card').length).toBe(4);
   });
 
-  it('abre informações úteis e informa quando o PDF não está disponível', () => {
+  it('abre informações úteis atualizadas e fecha o modal de conteúdo com Escape', () => {
     click('[aria-controls="submenu-1"]');
     click('a[href="#norma-download"]');
     const dialog = root.querySelector<HTMLDialogElement>('.info-dialog')!;
     expect(dialog.open).toBeTrue();
-    expect(dialog.textContent).toContain('O arquivo da norma ainda não foi disponibilizado');
-    click('.info-close');
+    expect(dialog.textContent).toContain('DIS-NOR-053');
+    expect(dialog.textContent).not.toContain('ainda não foi disponibilizado');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
     expect(dialog.open).toBeFalse();
     click('.hl-card.featured');
     expect(dialog.open).toBeTrue();
     expect(dialog.querySelector('h2')!.textContent).toBe('Primeiro acesso');
+    click('.info-close');
+    expect(dialog.open).toBeFalse();
+  });
+
+  it('exibe orientações reais no modal de login sem links href="#"', () => {
+    click('.login-card .btn-dark');
+    const loginDialog = root.querySelector('app-login-dialog')!;
+    expect(loginDialog.querySelector('a[href="#"]')).toBeNull();
+    const botoes = Array.from(loginDialog.querySelectorAll<HTMLButtonElement>('.esqueci__link'));
+    expect(botoes.length).toBe(2);
+    botoes[0].click();
+    fixture.detectChanges();
+    expect(loginDialog.querySelector('.info-box')?.textContent).toContain('redefinir sua senha');
+    botoes[1].click();
+    fixture.detectChanges();
+    expect(loginDialog.querySelector('.info-box')?.textContent).toContain('LGPD');
+  });
+
+  it('rola suavemente até #ajuda ao clicar em Ajuda no cabeçalho público', () => {
+    const rodape = root.querySelector<HTMLElement>('#ajuda')!;
+    const rolar = spyOn(rodape, 'scrollIntoView');
+    const linkAjuda = Array.from(root.querySelectorAll<HTMLAnchorElement>('app-public-header a.nav-link'))
+      .find((a) => a.textContent?.trim() === 'Ajuda')!;
+    linkAjuda.click();
+    fixture.detectChanges();
+    expect(rolar).toHaveBeenCalledWith({ behavior: 'smooth' });
   });
 
   it('envia mensagens como texto, ignora mensagens vazias e restaura o foco ao fechar', async () => {
