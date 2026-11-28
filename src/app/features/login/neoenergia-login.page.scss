@@ -17,8 +17,15 @@ h2 { display: flex; align-items: center; gap: 12px; font-size: 24px; color: var(
 .icone { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: var(--ng-verde-profundo); color: white; }
 .icone .ms { font-size: 20px; }
 .cartao > p:not(.aviso):not(.mensagem) { font-size: 16px; line-height: 24px; }
-.corporativo { width: 100%; margin-top: 16px; padding-inline: 12px; letter-spacing: 0; font-weight: 600; }
+.corporativo { width: 100%; margin-top: 10px; padding-inline: 12px; letter-spacing: 0; font-weight: 600; }
 .corporativo .ms { font-size: 20px; }
+.corporativo--indisponivel { background: var(--ng-fundo-suave, #f3f6f4); border: 1px dashed var(--ng-borda); color: var(--ng-texto-3); cursor: not-allowed; }
+.sso-mvp { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--ng-borda); border-radius: 6px; background: var(--ng-creme, #f8faf8); }
+.sso-mvp__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sso-mvp__titulo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ng-texto-2); }
+.sso-mvp__titulo .ms { font-size: 16px; color: var(--ng-verde-escuro); }
+.sso-mvp__badge { padding: 2px 8px; border-radius: 999px; background: #e8f5ee; color: var(--ng-verde-escuro); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.sso-mvp__nota { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--ng-texto-3); }
 .separador { display: flex; align-items: center; gap: 12px; color: var(--ng-texto-3); font-size: 14px; margin: 20px 0; }
 .separador::before, .separador::after { content: ''; height: 1px; background: var(--ng-borda); flex: 1; }
 form { display: flex; flex-direction: column; gap: 16px; }

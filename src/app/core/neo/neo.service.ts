@@ -1,12 +1,14 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
+import { AuthService } from '../auth/auth.service';
 import { ConversaCompleta, ConversaResumo, FonteNeo, Mensagem, PedidoNeo, RespostaNeo } from './neo.model';
 
 /** Prefixo do proxy (ng serve) que encaminha para a API Lumi. A chave X-API-Key fica no proxy, não aqui. */
 const BASE = '/api/neo';
+const PREFIXO_CACHE_HISTORICO = 'neoguide.neo.historico';
 
 /** Formato da API Lumi (NeoGuide-NeoChat, docs/05-ARQUITETURA.md). */
 interface FonteLumi {
@@ -21,6 +23,13 @@ interface FonteLumi {
 interface SessaoCriadaLumi {
   id: string;
   created_at: string;
+}
+
+interface SessaoResumoLumi {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface RespostaChatLumi {
@@ -46,12 +55,13 @@ interface SessaoDetalheLumi {
 
 /**
  * Cliente da API Lumi para o Neo.
- * Sessões e mensagens vêm do back-end. A Lumi ainda não tem listagem nem exclusão de sessões,
- * então `listarConversas` e `excluirConversa` são provisórios (ver comentários).
+ * Sessões e mensagens vêm do back-end, com fallback seguro para cache local em localStorage
+ * indexado por usuário caso o ambiente ainda não exponha listagem/exclusão de sessões.
  */
 @Injectable({ providedIn: 'root' })
 export class NeoService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
 
   /**
    * Envia a pergunta. Se não houver sessão, cria uma antes.
@@ -61,7 +71,10 @@ export class NeoService {
     const enviar = (sessionId: string) =>
       this.http
         .post<RespostaChatLumi>(`${BASE}/chat`, { session_id: sessionId, message: pedido.mensagem, stream: false })
-        .pipe(map((r) => this.paraResposta(r)));
+        .pipe(
+          map((r) => this.paraResposta(r)),
+          tap((r) => this.registrarNoCacheLocal(r.conversaId, pedido.mensagem, pedido.projetoId)),
+        );
 
     if (!pedido.conversaId) {
       return this.criarSessao().pipe(switchMap((id) => enviar(id)));
@@ -77,9 +90,24 @@ export class NeoService {
     );
   }
 
-  /** TODO: a Lumi não tem GET /sessions (listagem). Até lá, o histórico fica vazio. */
+  /** Lista sessões do usuário via API Lumi, com fallback para cache local indexado por usuário. */
   listarConversas(): Observable<ConversaResumo[]> {
-    return of([]);
+    const userId = this.userIdAtual();
+    const params = userId ? new HttpParams().set('user_id', userId) : undefined;
+    return this.http.get<SessaoResumoLumi[]>(`${BASE}/sessions`, { params }).pipe(
+      map((lista) => {
+        const localPorId = new Map(this.lerCacheLocal().map((c) => [c.id, c]));
+        const conversas: ConversaResumo[] = lista.map((s) => ({
+          id: s.id,
+          titulo: s.title || localPorId.get(s.id)?.titulo || 'Conversa',
+          atualizadaEm: s.updated_at,
+          projetoId: localPorId.get(s.id)?.projetoId,
+        }));
+        this.salvarCacheLocal(conversas);
+        return conversas;
+      }),
+      catchError(() => of(this.lerCacheLocal())),
+    );
   }
 
   abrirConversa(id: string): Observable<ConversaCompleta> {
@@ -97,13 +125,60 @@ export class NeoService {
     );
   }
 
-  /** TODO: a Lumi não tem DELETE de sessão. Hoje só limpa a tela; a conversa continua no banco. */
-  excluirConversa(_id: string): Observable<void> {
-    return of(undefined);
+  /** Exclui a sessão no back-end e remove do cache local. */
+  excluirConversa(id: string): Observable<void> {
+    this.removerDoCacheLocal(id);
+    return this.http.delete<void>(`${BASE}/sessions/${id}`).pipe(catchError(() => of(undefined)));
   }
 
   private criarSessao(): Observable<string> {
-    return this.http.post<SessaoCriadaLumi>(`${BASE}/sessions`, {}).pipe(map((s) => s.id));
+    const userId = this.userIdAtual();
+    const payload = userId ? { user_id: userId } : {};
+    return this.http.post<SessaoCriadaLumi>(`${BASE}/sessions`, payload).pipe(map((s) => s.id));
+  }
+
+  private userIdAtual(): string | null {
+    return this.auth.usuario()?.id ?? null;
+  }
+
+  private chaveCacheLocal(): string {
+    return `${PREFIXO_CACHE_HISTORICO}.${this.userIdAtual() ?? 'anon'}`;
+  }
+
+  private lerCacheLocal(): ConversaResumo[] {
+    try {
+      const bruto = localStorage.getItem(this.chaveCacheLocal());
+      if (!bruto) return [];
+      const lista = JSON.parse(bruto) as ConversaResumo[];
+      return Array.isArray(lista) ? lista : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private salvarCacheLocal(conversas: ConversaResumo[]): void {
+    try {
+      localStorage.setItem(this.chaveCacheLocal(), JSON.stringify(conversas));
+    } catch {
+      /* sem storage */
+    }
+  }
+
+  private registrarNoCacheLocal(id: string, mensagem: string, projetoId?: string): void {
+    const atual = this.lerCacheLocal();
+    const existente = atual.find((c) => c.id === id);
+    const resumo: ConversaResumo = {
+      id,
+      titulo: existente?.titulo || mensagem.trim().slice(0, 60) || 'Conversa',
+      atualizadaEm: new Date().toISOString(),
+      projetoId: projetoId ?? existente?.projetoId,
+    };
+    this.salvarCacheLocal([resumo, ...atual.filter((c) => c.id !== id)]);
+  }
+
+  private removerDoCacheLocal(id: string): void {
+    const atual = this.lerCacheLocal();
+    this.salvarCacheLocal(atual.filter((c) => c.id !== id));
   }
 
   private paraResposta(r: RespostaChatLumi): RespostaNeo {
