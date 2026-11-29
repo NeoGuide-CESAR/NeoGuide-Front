@@ -12,16 +12,32 @@ function escaparHtml(texto: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function formatarFormula(conteudo: string): string {
+  return conteudo
+    .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+    .replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>')
+    .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+    .replace(/\^([A-Za-z0-9])/g, '<sup>$1</sup>');
+}
+
 function formatarInline(linhaEscapada: string): string {
-  const codigos: string[] = [];
-  const semCodigo = linhaEscapada.replace(/`([^`]+)`/g, (_m, trecho: string) => {
-    const idx = codigos.push(`<code>${trecho}</code>`) - 1;
-    return `\u0000CODE${idx}\u0000`;
+  const protegidos: string[] = [];
+  const guardar = (html: string) => {
+    const idx = protegidos.push(html) - 1;
+    return `\u0000TOK${idx}\u0000`;
+  };
+
+  const semCodigo = linhaEscapada.replace(/`([^`]+)`/g, (_m, trecho: string) => guardar(`<code>${trecho}</code>`));
+  const semFormula = semCodigo.replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$/g, (match, conteudo: string, offset: number) => {
+    if (/^[\d.,\s]+$/.test(conteudo)) return match;
+    if (offset > 0 && semCodigo[offset - 1] === 'R' && /^\d/.test(conteudo)) return match;
+    return guardar(`<span class="formula">${formatarFormula(conteudo)}</span>`);
   });
-  const formatado = semCodigo
+
+  const formatado = semFormula
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
-  return formatado.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codigos[Number(idx)] ?? '');
+  return formatado.replace(/\u0000TOK(\d+)\u0000/g, (_m, idx: string) => protegidos[Number(idx)] ?? '');
 }
 
 /** Converte Markdown básico em HTML seguro (escapa HTML antes de aplicar formatação contra XSS). */
@@ -46,10 +62,19 @@ export function renderizarMarkdownSeguro(texto: string): string {
   };
 
   for (const linha of linhas) {
+    const cabecalho = /^\s*#{1,6}\s+(.+)$/.exec(linha);
     const itemUl = /^\s*[-*]\s+(.+)$/.exec(linha);
     const itemOl = /^\s*\d+\.\s+(.+)$/.exec(linha);
 
-    if (itemUl) {
+    if (/^\s*---+\s*$/.test(linha)) {
+      fecharLista();
+      fecharParagrafo();
+      blocos.push('<hr>');
+    } else if (cabecalho) {
+      fecharLista();
+      fecharParagrafo();
+      blocos.push(`<h4>${formatarInline(cabecalho[1])}</h4>`);
+    } else if (itemUl) {
       fecharParagrafo();
       if (listaTipo && listaTipo !== 'ul') fecharLista();
       listaTipo = 'ul';
@@ -115,10 +140,31 @@ export function renderizarMarkdownSeguro(texto: string): string {
   styles: `
     :host { display: block; }
     p { margin: 0; }
-    .conteudo-md :is(p, ul, ol) { margin: 0; }
-    .conteudo-md :is(p, ul, ol) + :is(p, ul, ol) { margin-top: 8px; }
+    .conteudo-md :is(p, ul, ol, h4) { margin: 0; }
+    .conteudo-md :is(p, ul, ol, h4, hr) + :is(p, ul, ol, h4, hr) { margin-top: 8px; }
+    .conteudo-md :is(p, ul, ol, hr) + h4 { margin-top: 12px; }
+    .conteudo-md h4 {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+      color: var(--ng-verde-profundo);
+    }
+    .conteudo-md hr {
+      border: 0;
+      border-top: 1px solid var(--ng-borda);
+      margin: 10px 0;
+    }
     .conteudo-md :is(ul, ol) { padding-left: 20px; }
     .conteudo-md li + li { margin-top: 4px; }
+    .conteudo-md .formula {
+      font-family: 'Cambria Math', 'STIX Two Math', Georgia, serif;
+      font-style: italic;
+    }
+    .conteudo-md .formula :is(sub, sup) {
+      font-size: 0.75em;
+      line-height: 0;
+      font-style: normal;
+    }
     .conteudo-md code {
       padding: 1px 5px;
       border-radius: 4px;

@@ -191,7 +191,7 @@ export interface LinkNav {
     .usuario__menu a:hover, .usuario__menu a:focus-visible,
     .usuario__menu button:hover, .usuario__menu button:focus-visible { background: var(--ng-verde-claro); outline: 0; }
 
-    .nav { border-bottom: 5px solid var(--ng-verde-escuro); }
+    .nav { background: var(--ng-branco, #ffffff); border-bottom: 5px solid var(--ng-verde-escuro); }
     .nav__lista {
       list-style: none;
       margin: 0 auto;
