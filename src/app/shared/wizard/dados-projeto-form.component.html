@@ -21,7 +21,7 @@
             @switch (estadoCep()) {
               @case ('buscando') { <p>Buscando endereço…</p> }
               @case ('nao-encontrado') { <p>CEP não encontrado.</p> }
-              @case ('fora-concessao') { <p>CEP fora da área de concessão da Neoenergia.</p> }
+              @case ('fora-concessao') { <p>{{ tituloForaConcessao }}</p> }
               @case ('falha') { <p>Não foi possível consultar o CEP agora.</p><button type="button" class="link" (click)="focar('endereco')">Preencher endereço manualmente</button> }
               @default {
                 @if (erro('cep')) { <p>{{ campo.erro }}</p> }
@@ -36,7 +36,16 @@
   <div class="aviso" aria-live="polite">
     @if (estadoCep() === 'encontrado') { <p class="sucesso"><span class="ms" aria-hidden="true">check</span>Endereço preenchido pelo CEP. Complete o número e confira o resto.</p> }
     @if (estadoCep() === 'nao-encontrado') { <p class="erro">Confira o CEP digitado. <button class="link" type="button" (click)="focar('cep')">Corrigir CEP</button></p> }
-    @if (estadoCep() === 'fora-concessao') { <p class="erro">O NeoGuide só aceita projetos na área atendida pela Neoenergia. Confira o CEP da obra.</p> }
+    @if (estadoCep() === 'fora-concessao') {
+      <div class="alerta alerta-concessao" role="alert">
+        <span class="ms" aria-hidden="true">error</span>
+        <div class="alerta-conteudo">
+          <strong>{{ tituloForaConcessao }}</strong>
+          <p>O NeoGuide atende apenas Pernambuco (PE) e Pedras de Fogo (PB), área de concessão da Neoenergia Pernambuco. Informe um CEP atendido para continuar.</p>
+          <button class="link" type="button" (click)="focar('cep')">Corrigir CEP</button>
+        </div>
+      </div>
+    }
   </div>
   <fieldset>
     <legend>Este projeto também tem…</legend>
