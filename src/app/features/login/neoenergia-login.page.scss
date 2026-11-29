@@ -3,9 +3,7 @@ app-site-header { min-height: 69px; padding-top: 5px; background: var(--ng-verde
 .trocar { display: flex; align-items: center; gap: 8px; color: white; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .trocar:hover { text-decoration: underline; }
 main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 786px; }
-.apresentacao { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 56px 48px 64px var(--ng-gutter); color: white; background: linear-gradient(150deg, #003524 0%, #004e34 55%, #006640 100%); overflow: hidden; }
-.ilustracao { display: flex; align-items: center; gap: 16px; }
-.ilustracao__rotulo { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(88, 204, 142, 0.35); color: #cdeee0; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
+.apresentacao { position: relative; display: flex; align-items: flex-end; padding: 64px 48px 64px var(--ng-gutter); color: white; background: repeating-linear-gradient(135deg, #00442e 0, #00442e 14px, #004a32 14px, #004a32 28px); }
 .apresentacao__texto { max-width: 465px; }
 .etiqueta { color: #58cc8e; letter-spacing: 1px; font-size: 14px; font-weight: 700; margin-bottom: 20px; }
 h1 { font-size: clamp(30px, 2.8vw, 40px); line-height: 1.2; font-weight: 700; }
@@ -18,15 +16,8 @@ h2 { display: flex; align-items: center; gap: 12px; font-size: 24px; color: var(
 .icone { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: var(--ng-verde-profundo); color: white; }
 .icone .ms { font-size: 20px; }
 .cartao > p:not(.aviso):not(.mensagem) { font-size: 16px; line-height: 24px; }
-.corporativo { width: 100%; margin-top: 10px; padding-inline: 12px; letter-spacing: 0; font-weight: 600; }
+.corporativo { width: 100%; margin-top: 16px; padding-inline: 12px; letter-spacing: 0; font-weight: 600; }
 .corporativo .ms { font-size: 20px; }
-.corporativo--indisponivel { background: var(--ng-fundo-suave, #f3f6f4); border: 1px dashed var(--ng-borda); color: var(--ng-texto-3); cursor: not-allowed; }
-.sso-mvp { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--ng-borda); border-radius: 6px; background: var(--ng-creme, #f8faf8); }
-.sso-mvp__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sso-mvp__titulo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ng-texto-2); }
-.sso-mvp__titulo .ms { font-size: 16px; color: var(--ng-verde-escuro); }
-.sso-mvp__badge { padding: 2px 8px; border-radius: 999px; background: #e8f5ee; color: var(--ng-verde-escuro); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
-.sso-mvp__nota { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--ng-texto-3); }
 .separador { display: flex; align-items: center; gap: 12px; color: var(--ng-texto-3); font-size: 14px; margin: 20px 0; }
 .separador::before, .separador::after { content: ''; height: 1px; background: var(--ng-borda); flex: 1; }
 form { display: flex; flex-direction: column; gap: 16px; }
@@ -43,5 +34,5 @@ input:focus-visible { outline: 2px solid var(--ng-link); outline-offset: 2px; }
 .mensagem { margin-top: 16px; padding: 12px; background: var(--ng-info-bg); color: var(--ng-texto); font-size: 14px; line-height: 20px; border-radius: 4px; }
 @media (min-height: 901px) { main { min-height: calc(100dvh - 114px); } }
 @media (max-width: 1000px) { .apresentacao { padding-left: 32px; padding-right: 32px; } .acesso { padding-inline: 24px; } .cartao { padding: 24px; } }
-@media (max-width: 760px) { main { grid-template-columns: 1fr; min-height: auto; } .apresentacao { padding: 40px 24px 32px; } .ilustracao svg { width: 64px; height: 64px; } .apresentacao__texto { max-width: 100%; } h1 { max-width: 480px; } .acesso { padding: 32px 16px; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; min-height: auto; } .apresentacao { padding: 48px 24px 32px; } .apresentacao__texto { max-width: 100%; } h1 { max-width: 480px; } .acesso { padding: 32px 16px; } }
 @media (max-width: 400px) { .trocar { font-size: 12px; gap: 4px; } h2 { font-size: 21px; } .corporativo { font-size: 12px; } }

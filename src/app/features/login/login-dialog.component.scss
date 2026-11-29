@@ -42,21 +42,6 @@
   margin-right: -8px;
 }
 
-.selo {
-  align-self: flex-start;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--ng-raio-pill);
-  background: var(--ng-verde-claro);
-  color: var(--ng-verde-profundo);
-  font-size: 13px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  .ms { font-size: 18px; }
-}
-
 .form { display: flex; flex-direction: column; gap: 16px; }
 
 .alerta {

@@ -34,7 +34,10 @@ describe('Home: projetos recentes, novidades e navegação', () => {
     expect(f.nativeElement.querySelector('#novidades')).toBeNull();
     expect(f.nativeElement.textContent).not.toContain('LOGO NEOENERGIA');
     expect(f.nativeElement.textContent).not.toContain('[imagem]');
-    expect(f.nativeElement.querySelector('app-site-header .marca__logo svg')).not.toBeNull();
+    const logo = f.nativeElement.querySelector('app-site-header .marca__logo img') as HTMLImageElement | null;
+    expect(logo).not.toBeNull();
+    expect(logo?.getAttribute('src')).toBe('/images/logo-neoenergia.png');
+    expect(logo?.getAttribute('alt')).toBe('Neoenergia');
   });
 
   it('exibe a seção Novidades com os avisos reais retornados por GET /api/v1/avisos', () => {
