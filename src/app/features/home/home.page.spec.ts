@@ -31,9 +31,12 @@ describe('Home: projetos recentes, novidades e navegação', () => {
 
     const link = f.nativeElement.querySelector('a.projeto') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/projetos/12');
-    expect(f.nativeElement.querySelector('#novidades')).toBeNull();
+    expect(f.nativeElement.querySelector('#novidades')).not.toBeNull();
+    const placeholder = f.nativeElement.querySelector('.novidade--placeholder') as HTMLElement | null;
+    expect(placeholder).not.toBeNull();
+    expect(placeholder?.textContent).toContain('NORMA');
+    expect(placeholder?.textContent).toContain('[Título de um aviso sobre a norma ou o sistema]');
     expect(f.nativeElement.textContent).not.toContain('LOGO NEOENERGIA');
-    expect(f.nativeElement.textContent).not.toContain('[imagem]');
     const logo = f.nativeElement.querySelector('app-site-header .marca__logo img') as HTMLImageElement | null;
     expect(logo).not.toBeNull();
     expect(logo?.getAttribute('src')).toBe('/images/logo-neoenergia.png');
@@ -51,6 +54,7 @@ describe('Home: projetos recentes, novidades e navegação', () => {
 
     const secao = f.nativeElement.querySelector('[aria-labelledby="novidades"]') as HTMLElement;
     expect(secao).not.toBeNull();
+    expect(secao.querySelector('.novidade--placeholder')).toBeNull();
     expect(secao.textContent).toContain('Atualização DIS-NOR-053');
     expect(secao.textContent).toContain('Nova revisão disponível no portal.');
   });

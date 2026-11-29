@@ -58,4 +58,44 @@ describe('NeoMensagemComponent e renderizarMarkdownSeguro', () => {
     expect(root.querySelector('.conteudo-md strong')?.textContent).toBe('negrito');
     expect(root.querySelector('.conteudo-md')?.textContent).toContain('<script>alert("xss")</script>');
   });
+
+  it('BUG-R3-01: renderiza cabeçalhos Markdown (h4), regra horizontal (hr) e fórmulas LaTeX inline sem afetar moeda', () => {
+    const texto = [
+      '### Fatores de demanda',
+      'Use $F_c$, $F_r$, $D_{total}$ em $kVA$ e potência $x^2$.',
+      '---',
+      'Multa prevista de R$ 100,00 ou R$ 200,00 em caso de atraso.',
+    ].join('\n');
+
+    const root = renderizar(texto);
+    const md = root.querySelector('.conteudo-md')!;
+
+    expect(md.querySelector('h4')?.textContent).toBe('Fatores de demanda');
+    expect(md.querySelector('hr')).not.toBeNull();
+    expect(md.textContent).not.toContain('###');
+    expect(md.textContent).not.toContain('---');
+
+    const formulas = Array.from(md.querySelectorAll('.formula'));
+    expect(formulas.length).toBe(5);
+    expect(formulas[0].innerHTML).toBe('F<sub>c</sub>');
+    expect(formulas[1].innerHTML).toBe('F<sub>r</sub>');
+    expect(formulas[2].innerHTML).toBe('D<sub>total</sub>');
+    expect(formulas[3].innerHTML).toBe('kVA');
+    expect(formulas[4].innerHTML).toBe('x<sup>2</sup>');
+
+    expect(md.textContent).toContain('R$ 100,00');
+    expect(md.textContent).toContain('R$ 200,00');
+  });
+
+  it('BUG-R3-01: mantém proteção XSS dentro de cabeçalhos e fórmulas LaTeX inline', () => {
+    const malicioso = '### <img src=x onerror=alert(1)>\n$<script>alert(1)</script>_{x}$';
+    const html = renderizarMarkdownSeguro(malicioso);
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<img');
+
+    const root = renderizar(malicioso);
+    expect(root.querySelector('script')).toBeNull();
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('.conteudo-md h4')?.textContent).toContain('<img src=x onerror=alert(1)>');
+  });
 });
