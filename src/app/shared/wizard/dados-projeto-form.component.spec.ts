@@ -79,7 +79,25 @@ describe('Formulário da prancheta 14', () => {
     consulta.consultar.and.returnValue(of({ endereco: '', bairro: '', municipio: '', uf: '', naoEncontrado: true })); digitarCep();
     expect(c.validar()).toBeNull(); expect(c.erro('cep')).toBeTrue(); expect(fixture.nativeElement.textContent).toContain('Corrigir CEP');
     c.demonstrarCep('fora-concessao'); fixture.detectChanges(); expect(c.validar()).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('O NeoGuide só aceita projetos na área atendida pela Neoenergia. Confira o CEP da obra.');
+    const alerta = fixture.nativeElement.querySelector('.alerta-concessao[role="alert"]');
+    expect(alerta).not.toBeNull();
+    expect(alerta.textContent).toContain('CEP fora da área de concessão.');
+    expect(alerta.textContent).toContain('Pernambuco (PE) e Pedras de Fogo (PB)');
+  });
+  it('exibe localidade no alerta objetivo para CEP fora da concessão e permite focar o CEP', () => {
+    const c = fixture.componentInstance; c.preencherExemplo();
+    consulta.consultar.and.returnValue(of({ endereco: 'Av. Sete de Setembro', bairro: 'Centro', municipio: 'Salvador', uf: 'BA', foraConcessao: true }));
+    digitarCep('40060001');
+    expect(c.estadoCep()).toBe('fora-concessao');
+    expect(c.validar()).toBeNull();
+    const alerta = fixture.nativeElement.querySelector('.alerta-concessao[role="alert"]') as HTMLElement;
+    expect(alerta).not.toBeNull();
+    expect(alerta.textContent).toContain('CEP de Salvador/BA fora da área de concessão.');
+    expect(alerta.textContent).toContain('Pernambuco (PE) e Pedras de Fogo (PB)');
+    (alerta.querySelector('button.link') as HTMLButtonElement).click();
+    expect(document.activeElement?.id).toBe('projeto-cep');
+    digitarCep('500');
+    expect(c.localidadeForaConcessao()).toBeNull();
   });
   it('falha permite preenchimento manual sem apagar os outros campos', () => {
     const c = fixture.componentInstance; c.preencherExemplo(); consulta.consultar.and.returnValue(throwError(() => new Error('rede'))); digitarCep();
