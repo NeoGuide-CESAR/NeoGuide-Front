@@ -27,6 +27,10 @@ export class NeoenergiaLoginPage {
     senha: ['', Validators.required],
   });
 
+  acessoCorporativo(): void {
+    this.mensagem.set('O acesso com conta corporativa ainda não está disponível. Entre em contato com o suporte interno.');
+  }
+
   recuperarSenha(): void {
     this.mensagem.set('Para recuperar sua senha corporativa, entre em contato com o suporte interno da Neoenergia.');
   }

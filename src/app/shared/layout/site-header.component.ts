@@ -29,8 +29,7 @@ export interface LinkNav {
       <div class="ng-container topo__inner">
         <a routerLink="/" class="marca" aria-label="NeoGuide — página inicial">
           <span class="marca__logo" aria-hidden="true">
-            <svg width="22" height="25" viewBox="0 0 30 34" aria-hidden="true"><path d="M4 30C0 20 6 8 16 4c-2 8 0 14 6 18-4 6-12 9-18 8z" fill="#00a443"/><path d="M18 2c8 6 10 16 4 24-5-5-6-14-4-24z" fill="#f7931e"/></svg>
-            <span>Neoenergia</span>
+            <img src="/images/logo-neoenergia.png" alt="Neoenergia" class="marca__logo-img" />
           </span>
           <span class="marca__div" aria-hidden="true"></span>
           <span class="marca__nome">NeoGuide</span>
@@ -123,17 +122,17 @@ export interface LinkNav {
     .marca:focus-visible { outline: 3px solid var(--ng-branco); outline-offset: 4px; border-radius: 4px; }
     .marca__logo {
       height: 36px;
-      padding: 0 12px;
+      padding: 0 10px;
       border-radius: 4px;
       background: var(--ng-branco);
-      color: var(--ng-verde-profundo);
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
       display: flex;
       align-items: center;
-      gap: 6px;
-      white-space: nowrap;
+    }
+    .marca__logo-img {
+      height: 28px;
+      width: auto;
+      display: block;
+      object-fit: contain;
     }
     .marca__div { width: 1px; height: 24px; background: var(--ng-branco); opacity: .6; }
     .marca__nome { font-size: 20px; font-weight: 700; }
