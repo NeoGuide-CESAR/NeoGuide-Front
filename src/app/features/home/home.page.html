@@ -111,11 +111,22 @@
         </div>
       } @else {
         <article class="novidade novidade--placeholder">
-          <div class="novidade__img" aria-hidden="true">[imagem]</div>
+          <div class="novidade__img">
+            <img
+              src="/images/novidade-dis-nor-053.jpg"
+              alt="Edificação residencial moderna em Recife"
+              class="novidade__foto"
+            />
+          </div>
           <div class="novidade__corpo">
             <span class="novidade__tag">NORMA</span>
-            <h3>[Título de um aviso sobre a norma ou o sistema]</h3>
-            <a routerLink="/normas" class="ver-todos">Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span></a>
+            <h3>Atualização da DIS-NOR-053: critérios para cálculo de demanda acima de 50 kVA</h3>
+            <p class="novidade__texto">
+              Confira as orientações vigentes para edificações com múltiplas unidades consumidoras e entrada de serviço na Neoenergia Pernambuco.
+            </p>
+            <span class="novidade__link novidade__link--placeholder" aria-disabled="true">
+              Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span>
+            </span>
           </div>
         </article>
       }
