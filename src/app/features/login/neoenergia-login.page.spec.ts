@@ -31,16 +31,18 @@ describe('Acesso Neoenergia e Área do Analista (BUG-R2-13)', () => {
     fixture.destroy();
   });
 
-  it('exibe aviso transparente de fase futura para SSO corporativo sem erro quebrado', () => {
+  it('exibe aviso ao clicar no botão de entrada com conta corporativa', () => {
     const root = fixture.nativeElement as HTMLElement;
     const botaoSso = root.querySelector<HTMLButtonElement>('.corporativo')!;
-    const nota = root.querySelector('.sso-mvp__nota')!;
-    const badge = root.querySelector('.sso-mvp__badge')!;
 
-    expect(botaoSso.disabled).toBeTrue();
-    expect(badge.textContent).toContain('Fase futura');
-    expect(nota.textContent).toContain('prevista para integração em fase futura');
+    expect(botaoSso.disabled).toBeFalse();
+    expect(botaoSso.textContent).toContain('Entrar com conta corporativa');
     expect(root.querySelector('.mensagem')).toBeNull();
+
+    botaoSso.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('.mensagem')?.textContent).toContain('conta corporativa ainda não está disponível');
   });
 
   it('redireciona ROLE_ANALISTA para /analista após login com credenciais', () => {
