@@ -20,6 +20,7 @@ export class DadosProjetoFormComponent implements OnChanges {
   @Input() dados: DadosProjeto = dadosVazios();
   @Output() alterado = new EventEmitter<{ dados: DadosProjeto; valido: boolean }>();
   readonly estadoCep = signal<EstadoCep>('padrao');
+  readonly localidadeForaConcessao = signal<string | null>(null);
   readonly enviado = signal(false);
   readonly tipos = TIPOS_EDIFICACAO;
   readonly campos = [
@@ -49,15 +50,20 @@ export class DadosProjetoFormComponent implements OnChanges {
     this.destroy.onDestroy(() => { this.destruido = true; });
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.emitir());
     this.consulta.pipe(switchMap(cep => {
-      if (!cep || cep.length !== 8) { this.estadoCep.set('padrao'); this.emitir(); return of(undefined); }
-      this.estadoCep.set('buscando'); this.emitir();
+      if (!cep || cep.length !== 8) { this.localidadeForaConcessao.set(null); this.estadoCep.set('padrao'); this.emitir(); return of(undefined); }
+      this.localidadeForaConcessao.set(null); this.estadoCep.set('buscando'); this.emitir();
       return this.api.consultar(cep).pipe(timeout(10000), catchError(() => of(null)));
     }), takeUntilDestroyed()).subscribe(endereco => {
       if (endereco === undefined) return;
-      if (endereco === null) this.estadoCep.set('falha');
-      else if (endereco.naoEncontrado) this.estadoCep.set('nao-encontrado');
-      else if (endereco.foraConcessao) this.estadoCep.set('fora-concessao');
-      else {
+      if (endereco === null) { this.localidadeForaConcessao.set(null); this.estadoCep.set('falha'); }
+      else if (endereco.naoEncontrado) { this.localidadeForaConcessao.set(null); this.estadoCep.set('nao-encontrado'); }
+      else if (endereco.foraConcessao) {
+        const municipio = endereco.municipio.trim();
+        const uf = normalizarUf(endereco.uf);
+        this.localidadeForaConcessao.set(municipio && uf ? `${municipio}/${uf}` : municipio || uf || null);
+        this.estadoCep.set('fora-concessao');
+      } else {
+        this.localidadeForaConcessao.set(null);
         this.estadoCep.set('encontrado');
         this.form.patchValue({ endereco: endereco.endereco, bairro: endereco.bairro, municipio: endereco.municipio, uf: normalizarUf(endereco.uf) });
         this.focar('endereco');
@@ -68,10 +74,15 @@ export class DadosProjetoFormComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['dados']) {
       this.consulta.next(null);
+      this.localidadeForaConcessao.set(null);
       this.form.reset({ ...this.dados, cep: mascaraCep(this.dados.cep), uf: normalizarUf(this.dados.uf) }, { emitEvent: false });
       this.enviado.set(false);
       queueMicrotask(() => { if (!this.destruido) this.emitir(); });
     }
+  }
+  get tituloForaConcessao(): string {
+    const localidade = this.localidadeForaConcessao();
+    return localidade ? `CEP de ${localidade} fora da área de concessão.` : 'CEP fora da área de concessão.';
   }
   get cepInvalido(): boolean { return ['nao-encontrado', 'fora-concessao'].includes(this.estadoCep()); }
   get valido(): boolean { return this.form.valid && !this.cepInvalido && this.estadoCep() !== 'buscando'; }
@@ -102,7 +113,7 @@ export class DadosProjetoFormComponent implements OnChanges {
   }
   /** Controles explícitos de demonstração; cancelam a consulta real em andamento. */
   demonstrarCep(estado: EstadoCep): void {
-    this.consulta.next(null); this.estadoCep.set(estado);
+    this.consulta.next(null); this.localidadeForaConcessao.set(null); this.estadoCep.set(estado);
     if (estado !== 'padrao' && !this.form.controls.cep.value) this.form.controls.cep.setValue('50050-000');
     if (estado === 'encontrado') {
       const exemplo = dadosExemplo();
@@ -113,7 +124,7 @@ export class DadosProjetoFormComponent implements OnChanges {
   }
   demonstrarTipo(tipo: TipoEdificacao | ''): void { this.form.controls.tipoEdificacao.setValue(tipo); }
   preencherExemplo(): void {
-    this.consulta.next(null); const dados = dadosExemplo();
+    this.consulta.next(null); this.localidadeForaConcessao.set(null); const dados = dadosExemplo();
     this.form.setValue({ ...dados, cep: mascaraCep(dados.cep) }); this.enviado.set(false); this.emitir();
   }
 }

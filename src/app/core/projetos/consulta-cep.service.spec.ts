@@ -24,11 +24,13 @@ describe('ConsultaCepService', () => {
     expect(r).toEqual({ endereco: 'Rua da Aurora', bairro: 'Boa Vista', municipio: 'Recife', uf: 'PE', foraConcessao: false });
   });
 
-  it('CEP fora da área de concessão é sinalizado', () => {
+  it('CEP fora da área de concessão é sinalizado e preserva município e UF', () => {
     let r: ResultadoCep | undefined;
     service.consultar('01001000').subscribe(v => (r = v));
     http.expectOne('/api/v1/cep/01001000').flush({ logradouro: 'Praça da Sé', bairro: 'Sé', cidade: 'São Paulo', uf: 'SP', atendidoNeoenergia: false });
     expect(r?.foraConcessao).toBeTrue();
+    expect(r?.municipio).toBe('São Paulo');
+    expect(r?.uf).toBe('SP');
   });
 
   it('404 vira "não encontrado" e outras falhas seguem como erro', () => {
