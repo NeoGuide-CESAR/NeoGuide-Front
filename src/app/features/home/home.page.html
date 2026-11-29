@@ -55,7 +55,7 @@
     </ul>
   </section>
 
-  <div class="duas-colunas" [class.duas-colunas--unica]="!avisos().length">
+  <div class="duas-colunas">
     <!-- Projetos recentes -->
     <section class="secao" aria-labelledby="recentes">
       <div class="secao__cabecalho">
@@ -90,9 +90,9 @@
     </section>
 
     <!-- Novidades -->
-    @if (avisos().length) {
-      <section class="secao" aria-labelledby="novidades">
-        <h2 id="novidades" class="ng-titulo-secao">Novidades</h2>
+    <section class="secao" aria-labelledby="novidades">
+      <h2 id="novidades" class="ng-titulo-secao">Novidades</h2>
+      @if (avisos().length) {
         <div class="novidades-lista">
           @for (aviso of avisos(); track aviso.id) {
             <article class="novidade">
@@ -109,8 +109,17 @@
             </article>
           }
         </div>
-      </section>
-    }
+      } @else {
+        <article class="novidade novidade--placeholder">
+          <div class="novidade__img" aria-hidden="true">[imagem]</div>
+          <div class="novidade__corpo">
+            <span class="novidade__tag">NORMA</span>
+            <h3>[Título de um aviso sobre a norma ou o sistema]</h3>
+            <a routerLink="/normas" class="ver-todos">Continue lendo <span class="ms" aria-hidden="true">arrow_forward</span></a>
+          </div>
+        </article>
+      }
+    </section>
   </div>
 </main>
 

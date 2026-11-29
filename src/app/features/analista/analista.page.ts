@@ -55,7 +55,6 @@ import { SiteFooterComponent } from '../../shared/layout/site-footer.component';
   `,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 100dvh; background: var(--ng-creme, #f8faf8); }
-    app-site-header { background: var(--ng-verde); }
     .acoes-topo { display: flex; align-items: center; gap: 16px; color: white; font-size: 14px; }
     .perfil-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .perfil-tag .ms, .sair .ms { font-size: 18px; }
