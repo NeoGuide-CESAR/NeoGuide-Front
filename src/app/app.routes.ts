@@ -34,6 +34,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/analista/analista.page').then((m) => m.AnalistaPage),
   },
   {
+    path: 'analista/projetos/:id',
+    title: 'Análise de Projeto · NeoGuide',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/analista/analista-projeto-detalhe.page').then((m) => m.AnalistaProjetoDetalhePage),
+  },
+  {
     path: 'meus-projetos',
     title: 'Meus Projetos · NeoGuide',
     canActivate: [authGuard],
