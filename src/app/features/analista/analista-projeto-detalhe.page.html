@@ -1,0 +1,260 @@
+<app-site-header [usoInterno]="true" [links]="links">
+  <div class="acoes-topo">
+    <span class="perfil-tag"><span class="ms" aria-hidden="true">badge</span> {{ usuario()?.nome || 'Analista' }}</span>
+    <button type="button" class="sair" (click)="sair()"><span class="ms" aria-hidden="true">logout</span> Sair</button>
+  </div>
+</app-site-header>
+
+<main class="corpo">
+  <div class="barra-voltar">
+    <a routerLink="/analista" class="voltar-link">
+      <span class="ms" aria-hidden="true">arrow_back</span> Voltar para a fila
+    </a>
+  </div>
+
+  @switch (estado()) {
+    @case ('nao-encontrado') {
+      <section class="estado-falha" role="alert">
+        <h1>Projeto não encontrado</h1>
+        <p>Este projeto não existe ou não está disponível para análise.</p>
+        <a routerLink="/analista" class="btn btn--primario">Voltar para a fila</a>
+      </section>
+    }
+    @case ('erro') {
+      <section class="estado-falha" role="alert">
+        <h1>Não foi possível carregar o projeto</h1>
+        <p>Verifique sua conexão e tente novamente.</p>
+        <button type="button" class="btn btn--primario" (click)="carregar()">Tentar novamente</button>
+      </section>
+    }
+    @case ('carregando') {
+      <div class="esqueleto" aria-busy="true" aria-label="Carregando detalhamento do projeto">
+        <app-skeleton [altura]="80" />
+        <div class="colunas">
+          <app-skeleton [altura]="320" />
+          <app-skeleton [altura]="320" />
+        </div>
+      </div>
+    }
+    @case ('ok') {
+      @if (projeto(); as p) {
+        <header class="cabecalho-projeto">
+          <div class="cabecalho-projeto__info">
+            <div class="titulo-linha">
+              <h1>{{ p.nome }}</h1>
+              <app-status-badge [tipo]="seloStatus()" />
+            </div>
+            <p class="metadados">
+              <span class="protocolo">{{ p.protocolo }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ tempoNaFila() }}</span>
+              <span aria-hidden="true">·</span>
+              <span>Enviado em {{ enviadoEm() }}</span>
+            </p>
+          </div>
+
+          <div class="cabecalho-projeto__acoes">
+            <button
+              type="button"
+              class="btn btn--escuro"
+              [disabled]="!memorialHabilitado()"
+              [attr.title]="motivoMemorialIndisponivel() || null"
+              (click)="baixarMemorial()"
+            >
+              <span class="ms" aria-hidden="true">description</span>
+              {{ gerandoPdf() ? 'Baixando…' : 'Baixar Memorial PDF' }}
+            </button>
+          </div>
+        </header>
+
+        @if (!memorialHabilitado() && motivoMemorialIndisponivel()) {
+          <p class="nota-memorial">{{ motivoMemorialIndisponivel() }}</p>
+        }
+
+        @if (podeDecidir()) {
+          <section class="painel-decisao" aria-labelledby="titulo-decisao">
+            <div class="painel-decisao__topo">
+              <div>
+                <h2 id="titulo-decisao">Parecer técnico</h2>
+                <p>Revise os dados cadastrais e o memorial de demanda antes de aprovar ou reprovar este projeto.</p>
+              </div>
+              @if (!decisaoPendente()) {
+                <div class="painel-decisao__botoes">
+                  <button type="button" class="btn btn--primario" (click)="iniciarDecisao('APROVADO')">
+                    <span class="ms" aria-hidden="true">check_circle</span> Aprovar projeto
+                  </button>
+                  <button type="button" class="btn btn--perigo" (click)="iniciarDecisao('REPROVADO')">
+                    <span class="ms" aria-hidden="true">cancel</span> Reprovar projeto
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (decisaoPendente(); as pendente) {
+              <div class="confirmacao" role="region" aria-label="Confirmação do parecer">
+                <h3>
+                  {{ pendente === 'APROVADO' ? 'Confirmar aprovação do projeto ' + p.protocolo + '?' : 'Confirmar reprovação do projeto ' + p.protocolo + '?' }}
+                </h3>
+                <div class="campo-obs">
+                  <label for="obs-parecer">Observação do parecer (opcional)</label>
+                  <textarea
+                    id="obs-parecer"
+                    rows="2"
+                    [ngModel]="observacao()"
+                    (ngModelChange)="observacao.set($event)"
+                    placeholder="Registre uma nota técnica ou motivo, se necessário"
+                  ></textarea>
+                </div>
+                @if (erroDecisao(); as msgErro) {
+                  <app-alert-banner variante="erro">{{ msgErro }}</app-alert-banner>
+                }
+                <div class="confirmacao__acoes">
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.btn--primario]="pendente === 'APROVADO'"
+                    [class.btn--perigo]="pendente === 'REPROVADO'"
+                    [disabled]="decidindo()"
+                    (click)="confirmarDecisao()"
+                  >
+                    {{ decidindo() ? 'Registrando…' : (pendente === 'APROVADO' ? 'Confirmar aprovação' : 'Confirmar reprovação') }}
+                  </button>
+                  <button type="button" class="btn btn--contorno" [disabled]="decidindo()" (click)="cancelarDecisao()">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        } @else {
+          <app-alert-banner
+            [variante]="chaveStatus() === 'aprovado' ? 'sucesso' : (chaveStatus() === 'reprovado' ? 'erro' : 'info')"
+            [icone]="chaveStatus() === 'aprovado' ? 'check_circle' : (chaveStatus() === 'reprovado' ? 'cancel' : 'info')"
+          >
+            Parecer registrado: <strong>{{ p.statusDescricao }}</strong> (atualizado em {{ atualizadoEm() }}).
+          </app-alert-banner>
+        }
+
+        <div class="colunas">
+          <div class="coluna">
+            <section class="cartao" aria-labelledby="t-dados-cadastrais">
+              <h2 id="t-dados-cadastrais">Dados cadastrais e responsável técnico</h2>
+              <app-key-value-list [itens]="linhasProjeto()" />
+            </section>
+
+            <section class="cartao" aria-labelledby="t-etapas">
+              <h2 id="t-etapas">Dados informados por etapa</h2>
+
+              <div class="secao">
+                <h3>Residencial</h3>
+                @if (!aplicaResidencial()) {
+                  <p class="nao-aplica">Não se aplica a este projeto</p>
+                } @else if (grupos().length === 0) {
+                  <p class="nao-aplica">Nenhuma tipologia residencial informada</p>
+                } @else {
+                  <ul class="lista-simples">
+                    @for (g of grupos(); track g.grupo) {
+                      <li>Grupo {{ g.grupo }}: <strong>{{ g.unidades }} unidades</strong> de {{ g.area }}</li>
+                    }
+                  </ul>
+                  <p class="detalhe-linha">Smart studio: <strong>{{ smartStudio() }}</strong></p>
+                }
+              </div>
+
+              <div class="secao">
+                <h3>Área comum</h3>
+                @for (s of secoesAreaComum(); track s.titulo) {
+                  <p class="detalhe-linha">
+                    <span class="rotulo-muted">{{ s.titulo }}:</span>
+                    @if (s.itens.length) {
+                      @for (i of s.itens; track $index) {
+                        {{ i.rotulo }}: <strong>{{ i.valor }}</strong>@if (!$last) { · }
+                      }
+                    } @else {
+                      <span class="nao-aplica">Nenhum valor informado</span>
+                    }
+                  </p>
+                }
+              </div>
+
+              <div class="secao">
+                <h3>Comercial</h3>
+                @for (e of espacosComerciais(); track $index) {
+                  <p class="detalhe-linha">{{ e.rotulo }} · <strong>{{ e.area }}</strong>@if (e.carga) { · {{ e.carga }} }</p>
+                } @empty {
+                  <p class="nao-aplica">Nenhum espaço comercial informado</p>
+                }
+              </div>
+
+              <div class="secao">
+                <h3>Veículo elétrico e bomba de incêndio</h3>
+                @for (l of linhasEspeciais(); track l.rotulo) {
+                  <p class="detalhe-linha">
+                    <span class="rotulo-muted">{{ l.rotulo }}:</span>
+                    @if (l.muted) { <span class="nao-aplica">Não se aplica</span> } @else { <strong>{{ l.valor }}</strong> }
+                  </p>
+                }
+              </div>
+            </section>
+          </div>
+
+          <div class="coluna">
+            <section class="cartao cartao--demanda" aria-labelledby="t-calculo">
+              <h2 id="t-calculo">Resumo do cálculo de demanda</h2>
+              @if (calculo(); as c) {
+                <div class="resumo-principal">
+                  <div>
+                    <span class="resumo-principal__rotulo">Demanda total (Ded)</span>
+                    <p class="resumo-principal__valor">{{ kva(c.resumoDemandas.ded) }}</p>
+                  </div>
+                  <div>
+                    <span class="resumo-principal__rotulo">Demanda do QDG (DQDG)</span>
+                    <p class="resumo-principal__subvalor">{{ kva(c.resumoDemandas.dqdg) }}</p>
+                  </div>
+                </div>
+
+                <div class="resumo-meta">
+                  <p>Fornecimento: <strong>{{ mt() ? 'Média tensão' : 'Baixa tensão · 380/220 V' }}</strong> (limite {{ decimal(c.enquadramento.limiteKva, 0) }} kVA)</p>
+                  <p>Conformidade: <strong>{{ seloConformidadeTexto() }}</strong></p>
+                  @if (c.calculadoEm) {
+                    <p>Calculado em: <strong>{{ dataHora(c.calculadoEm) }}</strong></p>
+                  }
+                </div>
+
+                <div class="secao">
+                  <h3>Parcelas da demanda</h3>
+                  <app-key-value-list [itens]="parcelas()" />
+                </div>
+
+                @if (linhasEntrada().length) {
+                  <div class="secao">
+                    <h3>Entrada de serviço e barramento</h3>
+                    <app-key-value-list [itens]="linhasEntrada()" />
+                  </div>
+                }
+
+                @if (c.alertas.length) {
+                  <div class="secao">
+                    <h3>Alertas normativos</h3>
+                    <ul class="lista-alertas">
+                      @for (a of c.alertas; track a.codigo) {
+                        <li [class.alerta--atencao]="a.nivel === 'ALERTA'" [class.alerta--erro]="a.nivel === 'ERRO'">
+                          <strong>[{{ a.nivel }}]</strong> {{ a.mensagem }}
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+              } @else {
+                <p class="sem-calculo">Este projeto ainda não possui cálculo de demanda gravado pelo projetista.</p>
+              }
+            </section>
+          </div>
+        </div>
+      }
+    }
+  }
+</main>
+
+<app-snackbar />
+<app-site-footer [links]="['Suporte interno', 'Políticas e Avisos de Privacidade']" />
