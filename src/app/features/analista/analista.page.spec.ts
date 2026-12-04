@@ -30,19 +30,19 @@ describe('Área do Analista (FEAT-R5-02)', () => {
     sessionStorage.clear();
   });
 
-  it('lista projetos pendentes com dias na fila e destaque âmbar >= 5 dias', () => {
+  it('lista projetos pendentes da concessão com dias na fila e destaque âmbar >= 5 dias', () => {
     const fixture: ComponentFixture<AnalistaPage> = TestBed.createComponent(AnalistaPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.carregamento')).not.toBeNull();
 
-    const req = http.expectOne((r) => r.url.endsWith('/analista/projects') && r.params.get('status') === 'EM_ANALISE');
+    const req = http.expectOne((r) => r.url.endsWith('/analista/projects') && !r.params.has('status'));
     req.flush([
       {
         id: 10,
-        protocolo: 'NEO-2026-000104',
-        titulo: 'Loteamento Serra Verde',
-        municipio: 'Natal',
-        uf: 'RN',
+        protocolo: 'PRJ-2026-000104',
+        titulo: 'Residencial Serra Verde',
+        municipio: 'Pedras de Fogo',
+        uf: 'PB',
         tipoEdificacao: 'RESIDENCIAL_MULTIFAMILIAR',
         tipoEdificacaoDescricao: 'Residencial multifamiliar',
         tensaoFornecimento: '380_220V',
@@ -59,7 +59,7 @@ describe('Área do Analista (FEAT-R5-02)', () => {
       },
       {
         id: 11,
-        protocolo: 'NEO-2026-000106',
+        protocolo: 'PRJ-2026-000106',
         titulo: 'Residencial Novo',
         municipio: 'Recife',
         uf: 'PE',
@@ -69,8 +69,8 @@ describe('Área do Analista (FEAT-R5-02)', () => {
         responsavel: 'Eng. Maria Silva',
         crea: null,
         emailProjetista: 'maria@teste.com',
-        status: 'EM_ANALISE',
-        statusDescricao: 'Em análise',
+        status: 'RASCUNHO',
+        statusDescricao: 'Rascunho',
         dataSubmissao: '2026-12-04T09:00:00',
         updatedAt: null,
         diasNaFila: 0,
@@ -82,14 +82,17 @@ describe('Área do Analista (FEAT-R5-02)', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.contagem')?.textContent).toContain('2 projetos pendentes na fila');
+    expect(root.querySelector('thead th.col-acao')?.textContent?.trim()).toBe('Ação');
 
     const linhas = root.querySelectorAll('tbody tr');
     expect(linhas.length).toBe(2);
-    expect(linhas[0].textContent).toContain('NEO-2026-000104');
+    expect(linhas[0].textContent).toContain('PRJ-2026-000104');
+    expect(linhas[0].textContent).toContain('Pedras de Fogo / PB');
     expect(linhas[0].textContent).toContain('6 dias na fila');
     expect(linhas[0].querySelector('.selo-fila--atencao')).not.toBeNull();
     expect(linhas[0].querySelector('a')?.getAttribute('href')).toBe('/analista/projetos/10');
 
+    expect(linhas[1].textContent).toContain('Rascunho');
     expect(linhas[1].textContent).toContain('Hoje');
     expect(linhas[1].querySelector('.selo-fila--atencao')).toBeNull();
     fixture.destroy();
@@ -215,6 +218,53 @@ describe('Área do Analista (FEAT-R5-02)', () => {
 
     expect(root.querySelector('app-status-badge')?.textContent).toContain('Aprovado');
     expect(root.querySelector('.painel-decisao')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('habilita botões de decisão para projeto pendente em RASCUNHO', () => {
+    const fixture = TestBed.createComponent(AnalistaProjetoDetalhePage);
+    fixture.componentRef.setInput('id', '22');
+    fixture.detectChanges();
+
+    const reqDetalhe = http.expectOne((r) => r.url.endsWith('/analista/projects/22'));
+    reqDetalhe.flush({
+      projeto: {
+        id: 22,
+        protocolo: 'PRJ-2026-000220',
+        nome: 'Edifício Caruaru',
+        status: 'RASCUNHO',
+        statusDescricao: 'Rascunho',
+        tipoEdificacao: 'RESIDENCIAL_MULTIFAMILIAR',
+        tipoEdificacaoDescricao: 'Residencial multifamiliar',
+        uf: 'PE',
+        municipio: 'Caruaru',
+        endereco: 'Av. Agamenon, 50',
+        bairro: 'Centro',
+        cep: '55000000',
+        tensaoFornecimento: '380_220V',
+        responsavel: 'Eng. João Souza',
+        crea: 'CREA-PE 99999',
+        possuiComercial: false,
+        possuiVe: false,
+        possuiIncendio: false,
+        dataSubmissao: null,
+        updatedAt: '2026-12-04T10:00:00',
+        espacosComerciais: [],
+      },
+      emailProjetista: 'joao@neoguide.com',
+      diasNaFila: 1,
+      calculo: null,
+      etapas: null,
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.painel-decisao')).not.toBeNull();
+    const botoes = Array.from(root.querySelectorAll<HTMLButtonElement>('.painel-decisao button')).map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(botoes.some((t) => t?.includes('Aprovar projeto'))).toBeTrue();
+    expect(botoes.some((t) => t?.includes('Reprovar projeto'))).toBeTrue();
     fixture.destroy();
   });
 });

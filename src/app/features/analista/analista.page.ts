@@ -49,7 +49,7 @@ export class AnalistaPage implements OnInit {
   carregar(): void {
     this.carregando.set(true);
     this.erro.set(false);
-    this.analistaService.listar('EM_ANALISE').subscribe({
+    this.analistaService.listar().subscribe({
       next: (lista) => {
         this.projetos.set(lista ?? []);
         this.carregando.set(false);

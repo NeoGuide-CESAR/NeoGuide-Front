@@ -56,7 +56,7 @@ export function rotuloTempoNaFila(dias: number): string {
 export class AnalistaService {
   private readonly http = inject(HttpClient);
 
-  listar(status = 'EM_ANALISE'): Observable<AnalistaProjetoResumo[]> {
+  listar(status?: string): Observable<AnalistaProjetoResumo[]> {
     const params = status ? new HttpParams().set('status', status) : undefined;
     return this.http.get<AnalistaProjetoResumo[]>(RECURSO, { params });
   }
