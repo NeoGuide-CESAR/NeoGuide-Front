@@ -51,9 +51,9 @@
 .corpo {
   flex: 1;
   width: 100%;
-  max-width: calc(var(--ng-max) + 2 * var(--ng-gutter));
+  max-width: calc(1200px + 2 * clamp(20px, 4vw, var(--ng-gutter)));
   margin-inline: auto;
-  padding: 36px var(--ng-gutter) 64px;
+  padding: 36px clamp(20px, 4vw, var(--ng-gutter)) 64px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -162,7 +162,7 @@ h1 {
 }
 
 .tabela thead th {
-  padding: 14px 16px;
+  padding: 14px 12px;
   background: var(--ng-fundo-suave);
   border-bottom: 1px solid var(--ng-borda);
   font-size: 12px;
@@ -170,14 +170,26 @@ h1 {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--ng-texto-3);
+  vertical-align: middle;
   white-space: nowrap;
 }
 
 .tabela tbody td {
-  padding: 16px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--ng-borda);
   vertical-align: middle;
   color: var(--ng-texto);
+  line-height: 1.35;
+}
+
+.tabela th:first-child,
+.tabela td:first-child {
+  padding-left: 20px;
+}
+
+.tabela th:last-child,
+.tabela td:last-child {
+  padding-right: 20px;
 }
 
 .tabela tbody tr:last-child td {
@@ -205,6 +217,29 @@ h1 {
   display: block;
   font-weight: 600;
   color: var(--ng-texto);
+  overflow-wrap: anywhere;
+}
+
+.status-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--ng-raio-pill);
+  background: var(--ng-areia);
+  color: var(--ng-texto-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.status-tag[data-status='EM_ANALISE'] {
+  background: var(--ng-info-claro-bg);
+  color: var(--ng-info);
+}
+
+.status-tag[data-status='AGUARDANDO_CORRECAO'] {
+  background: var(--ng-laranja-claro);
+  color: var(--ng-atencao-texto);
 }
 
 .meta {
@@ -243,9 +278,12 @@ h1 {
   color: var(--ng-atencao-texto);
 }
 
-.col-acao {
-  text-align: right;
+.tabela th.col-acao,
+.tabela td.col-acao {
+  width: 1%;
+  text-align: center;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .btn {
@@ -310,7 +348,9 @@ h1 {
     border-bottom: 0;
   }
 
-  .tabela tbody td {
+  .tabela tbody td,
+  .tabela tbody td:first-child,
+  .tabela tbody td:last-child {
     padding: 6px 0;
     border-bottom: 0;
     white-space: normal;
@@ -324,7 +364,8 @@ h1 {
     margin-right: 4px;
   }
 
-  .col-acao {
+  .tabela td.col-acao {
+    width: 100%;
     margin-top: 8px;
     text-align: left;
   }

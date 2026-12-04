@@ -9,7 +9,7 @@
   <header class="cabecalho">
     <div>
       <h1>Área do Analista Neoenergia</h1>
-      <p class="subtitulo">Projetos pendentes de parecer técnico, ordenados do mais antigo na fila para o mais recente.</p>
+      <p class="subtitulo">Projetos pendentes cadastrados na área de concessão da Neoenergia Pernambuco (PE e Pedras de Fogo - PB), ordenados do mais antigo na fila.</p>
     </div>
     @if (!carregando() && !erro()) {
       <div class="contagem" aria-live="polite">
@@ -53,7 +53,7 @@
               <th scope="col">Projetista / CREA</th>
               <th scope="col">Demanda total</th>
               <th scope="col">Tempo na fila</th>
-              <th scope="col" class="col-acao"><span class="sr-only">Ação</span></th>
+              <th scope="col" class="col-acao">Ação</th>
             </tr>
           </thead>
           <tbody>
@@ -61,6 +61,9 @@
               <tr>
                 <td data-label="Protocolo" class="col-protocolo">
                   <span class="protocolo">{{ projeto.protocolo }}</span>
+                  @if (projeto.statusDescricao) {
+                    <span class="status-tag" [attr.data-status]="projeto.status">{{ projeto.statusDescricao }}</span>
+                  }
                   @if (projeto.dataSubmissao) {
                     <span class="meta">Enviado em {{ soData(projeto.dataSubmissao) }}</span>
                   }

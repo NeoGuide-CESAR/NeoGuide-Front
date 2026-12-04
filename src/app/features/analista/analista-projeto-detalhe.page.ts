@@ -73,7 +73,10 @@ export class AnalistaProjetoDetalhePage implements OnInit {
   readonly dados = computed(() => (this.projeto() ? paraDadosProjeto(this.projeto()!) : null));
   readonly chaveStatus = computed<ChaveStatus>(() => chaveDoStatus(this.projeto()?.status));
   readonly seloStatus = computed<TipoSelo>(() => this.chaveStatus());
-  readonly emAnalise = computed(() => this.projeto()?.status === 'EM_ANALISE');
+  readonly podeDecidir = computed(() => {
+    const status = this.projeto()?.status;
+    return !!status && status !== 'APROVADO' && status !== 'REPROVADO';
+  });
   readonly tempoNaFila = computed(() => rotuloTempoNaFila(this.detalhe()?.diasNaFila ?? 0));
   readonly enviadoEm = computed(() => soData(this.projeto()?.dataSubmissao));
   readonly atualizadoEm = computed(() => soData(this.projeto()?.updatedAt));

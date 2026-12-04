@@ -95,7 +95,7 @@ describe('Acesso Neoenergia e Área do Analista (BUG-R2-13)', () => {
     const analistaFixture = TestBed.createComponent(AnalistaPage);
     analistaFixture.detectChanges();
 
-    const req = http.expectOne((r) => r.url.endsWith('/analista/projects') && r.params.get('status') === 'EM_ANALISE');
+    const req = http.expectOne((r) => r.url.endsWith('/analista/projects') && !r.params.has('status'));
     req.flush([]);
     analistaFixture.detectChanges();
 
