@@ -85,7 +85,7 @@ describe('Acesso Neoenergia e Área do Analista (BUG-R2-13)', () => {
     expect(rotaInicialDoPerfil(undefined)).toBe('/inicio');
   });
 
-  it('renderiza AnalistaPage com identificação do perfil, aviso MVP e atalhos funcionais', async () => {
+  it('renderiza AnalistaPage com identificação do perfil e fila de projetos pendentes', async () => {
     sessionStorage.setItem(
       'neoguide.sessao',
       JSON.stringify({ id: '10', nome: 'Carlos Analista', email: 'analista@neoenergia.com', perfil: 'analista' }),
@@ -94,12 +94,19 @@ describe('Acesso Neoenergia e Área do Analista (BUG-R2-13)', () => {
 
     const analistaFixture = TestBed.createComponent(AnalistaPage);
     analistaFixture.detectChanges();
+
+    const req = http.expectOne((r) => r.url.endsWith('/analista/projects') && r.params.get('status') === 'EM_ANALISE');
+    req.flush([]);
+    analistaFixture.detectChanges();
+
     const root = analistaFixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('h1')?.textContent).toContain('Área do Analista Neoenergia');
-    expect(root.querySelector('.aviso-mvp')?.textContent).toContain('Escopo MVP acadêmico');
-    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.atalhos a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/normas', '/meus-projetos']);
+    expect(root.querySelector('.perfil-tag')?.textContent).toContain('Analista');
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.nav__link')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/analista', '/normas']);
+    expect(root.querySelector('.aviso-mvp')).toBeNull();
+    expect(root.querySelector('.estado-vazio')?.textContent).toContain('Fila de análise em dia');
     analistaFixture.destroy();
   });
 });

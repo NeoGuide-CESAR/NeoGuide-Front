@@ -1,0 +1,108 @@
+<app-site-header [usoInterno]="true" [links]="links">
+  <div class="acoes-topo">
+    <span class="perfil-tag"><span class="ms" aria-hidden="true">badge</span> {{ usuario()?.nome || 'Analista' }}</span>
+    <button type="button" class="sair" (click)="sair()"><span class="ms" aria-hidden="true">logout</span> Sair</button>
+  </div>
+</app-site-header>
+
+<main class="corpo">
+  <header class="cabecalho">
+    <div>
+      <h1>Área do Analista Neoenergia</h1>
+      <p class="subtitulo">Projetos pendentes de parecer técnico, ordenados do mais antigo na fila para o mais recente.</p>
+    </div>
+    @if (!carregando() && !erro()) {
+      <div class="contagem" aria-live="polite">
+        <span class="ms" aria-hidden="true">pending_actions</span>
+        <span>{{ resumoContagem() }}</span>
+      </div>
+    }
+  </header>
+
+  @if (carregando()) {
+    <div class="carregamento" aria-busy="true" aria-label="Carregando fila de projetos pendentes">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <app-skeleton [altura]="64" />
+      }
+    </div>
+  } @else if (erro()) {
+    <section class="estado-vazio" role="alert">
+      <span class="ms estado-vazio__icone estado-vazio__icone--erro" aria-hidden="true">error_outline</span>
+      <h2>Não foi possível carregar a fila de análise</h2>
+      <p>Verifique sua conexão ou tente atualizar a lista novamente.</p>
+      <button type="button" class="btn btn--primario" (click)="carregar()">
+        <span class="ms" aria-hidden="true">refresh</span> Tentar novamente
+      </button>
+    </section>
+  } @else if (projetos().length === 0) {
+    <section class="estado-vazio" aria-live="polite">
+      <span class="ms estado-vazio__icone" aria-hidden="true">task_alt</span>
+      <h2>Fila de análise em dia</h2>
+      <p>Não há projetos aguardando parecer no momento. Novos envios de projetistas aparecerão aqui automaticamente.</p>
+    </section>
+  } @else {
+    <section class="tabela-cartao" aria-label="Projetos pendentes na fila de análise">
+      <div class="tabela-rolagem">
+        <table class="tabela">
+          <caption class="sr-only">Lista de projetos aguardando análise técnica</caption>
+          <thead>
+            <tr>
+              <th scope="col">Protocolo</th>
+              <th scope="col">Empreendimento</th>
+              <th scope="col">Município / UF</th>
+              <th scope="col">Projetista / CREA</th>
+              <th scope="col">Demanda total</th>
+              <th scope="col">Tempo na fila</th>
+              <th scope="col" class="col-acao"><span class="sr-only">Ação</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (projeto of projetos(); track projeto.id) {
+              <tr>
+                <td data-label="Protocolo" class="col-protocolo">
+                  <span class="protocolo">{{ projeto.protocolo }}</span>
+                  @if (projeto.dataSubmissao) {
+                    <span class="meta">Enviado em {{ soData(projeto.dataSubmissao) }}</span>
+                  }
+                </td>
+                <td data-label="Empreendimento">
+                  <span class="titulo">{{ projeto.titulo }}</span>
+                  @if (projeto.tipoEdificacaoDescricao) {
+                    <span class="meta">{{ projeto.tipoEdificacaoDescricao }}</span>
+                  }
+                </td>
+                <td data-label="Município / UF">{{ localidade(projeto) }}</td>
+                <td data-label="Projetista / CREA">
+                  <span class="responsavel">{{ projeto.responsavel || projeto.emailProjetista || 'Não informado' }}</span>
+                  @if (projeto.crea) {
+                    <span class="meta">{{ projeto.crea }}</span>
+                  }
+                </td>
+                <td data-label="Demanda total" class="col-numero">
+                  @if (projeto.demandaTotalKva != null) {
+                    <strong>{{ kva(projeto.demandaTotalKva) }}</strong>
+                  } @else {
+                    <span class="sem-dado">Não calculada</span>
+                  }
+                </td>
+                <td data-label="Tempo na fila">
+                  <span class="selo-fila" [class.selo-fila--atencao]="projeto.diasNaFila >= 5">
+                    <span class="ms" aria-hidden="true">{{ projeto.diasNaFila >= 5 ? 'warning' : 'schedule' }}</span>
+                    {{ rotuloDias(projeto.diasNaFila) }}
+                  </span>
+                </td>
+                <td class="col-acao">
+                  <a class="btn btn--primario btn--sm" [routerLink]="['/analista/projetos', projeto.id]">
+                    Analisar projeto
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>
+
+<app-site-footer [links]="['Suporte interno', 'Políticas e Avisos de Privacidade']" />
