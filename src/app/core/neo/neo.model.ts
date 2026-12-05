@@ -17,6 +17,12 @@ export interface RespostaNeo {
   semFonte: boolean;
 }
 
+export type EventoNeoStream =
+  | { tipo: 'sessao'; conversaId: string }
+  | { tipo: 'token'; texto: string }
+  | { tipo: 'fontes'; fontes: FonteNeo[]; semFonte: boolean }
+  | { tipo: 'concluido'; conversaId: string };
+
 export type AutorMensagem = 'usuario' | 'neo' | 'sistema';
 
 export interface Mensagem {
