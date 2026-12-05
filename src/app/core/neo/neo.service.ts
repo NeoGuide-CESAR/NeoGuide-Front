@@ -1,14 +1,74 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Observable, Subscription, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
-import { ConversaCompleta, ConversaResumo, FonteNeo, Mensagem, PedidoNeo, RespostaNeo } from './neo.model';
+import { ConversaCompleta, ConversaResumo, EventoNeoStream, FonteNeo, Mensagem, PedidoNeo, RespostaNeo } from './neo.model';
 
 /** Prefixo do proxy (ng serve) que encaminha para a API Lumi. A chave X-API-Key fica no proxy, não aqui. */
 const BASE = '/api/neo';
 const PREFIXO_CACHE_HISTORICO = 'neoguide.neo.historico';
+
+export type FetchFn = typeof globalThis.fetch;
+
+export const NEO_FETCH = new InjectionToken<FetchFn>('NEO_FETCH', {
+  providedIn: 'root',
+  factory: () => globalThis.fetch.bind(globalThis),
+});
+
+export interface FrameSse {
+  event: string;
+  data: string;
+}
+
+/**
+ * Parser incremental de frames SSE W3C (`event: <tipo>\ndata: <payload>\n\n`).
+ * Trata chunks fragmentados, múltiplas linhas `data:` e quebras `\r\n` ou `\n` (inclusive `\r` na fronteira de chunks).
+ */
+export function extrairFramesSse(acumulado: string, finalizar = false): { frames: FrameSse[]; restante: string } {
+  if (!acumulado) return { frames: [], restante: '' };
+
+  let sufixo = '';
+  let texto = acumulado;
+  if (!finalizar && texto.endsWith('\r')) {
+    sufixo = '\r';
+    texto = texto.slice(0, -1);
+  }
+
+  texto = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  const partes = texto.split('\n\n');
+  let restante = '';
+  if (!finalizar) {
+    restante = (partes.pop() ?? '') + sufixo;
+  }
+
+  const frames: FrameSse[] = [];
+  for (const bloco of partes) {
+    if (!bloco.trim()) continue;
+
+    let event = 'message';
+    const dataLines: string[] = [];
+
+    for (const linha of bloco.split('\n')) {
+      if (!linha || linha.startsWith(':')) continue;
+      const sep = linha.indexOf(':');
+      const campo = sep === -1 ? linha : linha.slice(0, sep);
+      let valor = sep === -1 ? '' : linha.slice(sep + 1);
+      if (valor.startsWith(' ')) valor = valor.slice(1);
+
+      if (campo === 'event') event = valor;
+      else if (campo === 'data') dataLines.push(valor);
+    }
+
+    if (dataLines.length > 0) {
+      frames.push({ event, data: dataLines.join('\n') });
+    }
+  }
+
+  return { frames, restante };
+}
 
 /** Formato da API Lumi (NeoGuide-NeoChat, docs/05-ARQUITETURA.md). */
 interface FonteLumi {
@@ -62,6 +122,137 @@ interface SessaoDetalheLumi {
 export class NeoService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly fetchFn = inject(NEO_FETCH);
+
+  /**
+   * Envia a pergunta em streaming SSE W3C (`POST /api/neo/chat` com `stream: true`).
+   * Cria sessão se não houver uma e renova uma vez em 404/410 (sessão expirada).
+   */
+  enviarMensagemStream(pedido: PedidoNeo): Observable<EventoNeoStream> {
+    return new Observable<EventoNeoStream>((observer) => {
+      const abortController = new AbortController();
+      let cancelado = false;
+      let sessaoSub: Subscription | undefined;
+      let readerAtivo: ReadableStreamDefaultReader<Uint8Array> | undefined;
+
+      const executarChat = async (sessionId: string, podeRenovarSessao: boolean): Promise<void> => {
+        let resposta: Response;
+        try {
+          resposta = await this.fetchFn(`${BASE}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+            body: JSON.stringify({ session_id: sessionId, message: pedido.mensagem, stream: true }),
+            signal: abortController.signal,
+          });
+        } catch (erro) {
+          if (!cancelado) observer.error(erro);
+          return;
+        }
+
+        if (cancelado) return;
+
+        if ((resposta.status === 404 || resposta.status === 410) && podeRenovarSessao) {
+          iniciarComNovaSessao(false);
+          return;
+        }
+
+        if (!resposta.ok || !resposta.body) {
+          observer.error(new Error(`Erro HTTP ${resposta.status} ao iniciar streaming do Neo.`));
+          return;
+        }
+
+        const reader = resposta.body.getReader();
+        readerAtivo = reader;
+        const decoder = new TextDecoder('utf-8');
+        let acumulado = '';
+        let concluido = false;
+
+        const processarFrames = (frames: FrameSse[]): boolean => {
+          for (const frame of frames) {
+            if (cancelado) return true;
+            const payload = JSON.parse(frame.data) as Record<string, unknown>;
+
+            if (frame.event === 'token') {
+              observer.next({ tipo: 'token', texto: String(payload['token'] ?? '') });
+            } else if (frame.event === 'sources') {
+              const sources = Array.isArray(payload['sources']) ? (payload['sources'] as FonteLumi[]) : [];
+              observer.next({ tipo: 'fontes', fontes: this.paraFontes(sources), semFonte: sources.length === 0 });
+            } else if (frame.event === 'done') {
+              const finalSessionId =
+                typeof payload['session_id'] === 'string' && payload['session_id'] ? payload['session_id'] : sessionId;
+              this.registrarNoCacheLocal(finalSessionId, pedido.mensagem, pedido.projetoId);
+              observer.next({ tipo: 'concluido', conversaId: finalSessionId });
+              concluido = true;
+              observer.complete();
+              return true;
+            } else if (frame.event === 'error') {
+              const msg = typeof payload['error'] === 'string' && payload['error'] ? payload['error'] : 'Erro no streaming';
+              observer.error(new Error(msg));
+              return true;
+            }
+          }
+          return false;
+        };
+
+        try {
+          while (!cancelado) {
+            const { done, value } = await reader.read();
+            if (cancelado) break;
+
+            if (value) {
+              acumulado += decoder.decode(value, { stream: true });
+            }
+
+            if (done) {
+              acumulado += decoder.decode();
+              const { frames } = extrairFramesSse(acumulado, true);
+              if (processarFrames(frames)) return;
+              if (!concluido && !cancelado) {
+                observer.error(new Error('Stream encerrado antes da conclusão.'));
+              }
+              return;
+            }
+
+            const { frames, restante } = extrairFramesSse(acumulado, false);
+            acumulado = restante;
+            if (processarFrames(frames)) return;
+          }
+        } catch (erro) {
+          if (!cancelado) observer.error(erro);
+        } finally {
+          readerAtivo = undefined;
+          reader.releaseLock();
+        }
+      };
+
+      const iniciarComNovaSessao = (podeRenovarSessao: boolean): void => {
+        sessaoSub?.unsubscribe();
+        sessaoSub = this.criarSessao().subscribe({
+          next: (novaSessaoId) => {
+            if (cancelado) return;
+            observer.next({ tipo: 'sessao', conversaId: novaSessaoId });
+            void executarChat(novaSessaoId, podeRenovarSessao);
+          },
+          error: (erro) => {
+            if (!cancelado) observer.error(erro);
+          },
+        });
+      };
+
+      if (!pedido.conversaId) {
+        iniciarComNovaSessao(false);
+      } else {
+        void executarChat(pedido.conversaId, true);
+      }
+
+      return () => {
+        cancelado = true;
+        sessaoSub?.unsubscribe();
+        abortController.abort();
+        void readerAtivo?.cancel().catch(() => undefined);
+      };
+    });
+  }
 
   /**
    * Envia a pergunta. Se não houver sessão, cria uma antes.
