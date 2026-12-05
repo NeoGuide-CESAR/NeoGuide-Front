@@ -36,7 +36,7 @@
           @for (mensagem of estado.mensagens(); track mensagem.id) {
             <app-neo-mensagem [mensagem]="mensagem" (tentar)="estado.tentarNovamente()" />
           }
-          @if (estado.emAndamento()) {
+          @if (estado.aguardandoPrimeiroToken()) {
             <div class="digitando" role="status" aria-label="O Neo está respondendo">
               <span class="avatar ms" aria-hidden="true">bolt</span>
               <div class="digitando__bolha" aria-hidden="true"><i></i><i></i><i></i></div>

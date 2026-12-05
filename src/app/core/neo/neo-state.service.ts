@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { Observable, filter, finalize, tap } from 'rxjs';
+import { Observable, Subscription, filter, finalize, tap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { ProjetosService } from '../projetos/projetos.service';
@@ -26,6 +26,7 @@ export class NeoStateService {
   readonly visao = signal<'chat' | 'historico'>('chat');
   readonly mensagens = signal<Mensagem[]>([]);
   readonly emAndamento = signal(false);
+  readonly aguardandoPrimeiroToken = signal(false);
   readonly naoLidas = signal(0);
   readonly conversaId = signal<string | null>(null);
 
@@ -40,6 +41,7 @@ export class NeoStateService {
   private ultimoEnvio: string | null = null;
   private conversaPendente: string | null = null;
   private contadorIds = 0;
+  private streamSub: Subscription | null = null;
 
   constructor() {
     this.router.events
@@ -137,6 +139,8 @@ export class NeoStateService {
   }
 
   novaConversa(): void {
+    this.streamSub?.unsubscribe();
+    this.streamSub = null;
     this.conversaId.set(null);
     this.mensagens.set([]);
     this.ultimoEnvio = null;
@@ -161,31 +165,87 @@ export class NeoStateService {
   }
 
   private chamarNeo(pergunta: string): void {
+    this.streamSub?.unsubscribe();
     this.ultimoEnvio = pergunta;
     this.emAndamento.set(true);
-    this.neo
-      .enviarMensagem({ mensagem: pergunta, conversaId: this.conversaId() ?? undefined, projetoId: this.contextoAtivo()?.id })
-      .pipe(finalize(() => this.emAndamento.set(false)))
+    this.aguardandoPrimeiroToken.set(true);
+
+    let idResposta: string | null = null;
+
+    this.streamSub = this.neo
+      .enviarMensagemStream({
+        mensagem: pergunta,
+        conversaId: this.conversaId() ?? undefined,
+        projetoId: this.contextoAtivo()?.id,
+      })
+      .pipe(
+        finalize(() => {
+          this.streamSub = null;
+          this.emAndamento.set(false);
+          this.aguardandoPrimeiroToken.set(false);
+        }),
+      )
       .subscribe({
-        next: (resposta) => {
-          this.conversaId.set(resposta.conversaId);
-          this.mensagens.update((lista) => [
-            ...lista,
-            { ...this.criarMensagem('neo', resposta.resposta), fontes: resposta.fontes, semFonte: resposta.semFonte },
-          ]);
+        next: (evento) => {
+          if (evento.tipo === 'sessao') {
+            this.conversaId.set(evento.conversaId);
+            return;
+          }
+
+          if (evento.tipo === 'token') {
+            if (idResposta === null) {
+              const msg = this.criarMensagem('neo', evento.texto);
+              idResposta = msg.id;
+              this.mensagens.update((lista) => [...lista, msg]);
+              this.aguardandoPrimeiroToken.set(false);
+            } else {
+              this.mensagens.update((lista) =>
+                lista.map((m) => (m.id === idResposta ? { ...m, texto: m.texto + evento.texto } : m)),
+              );
+            }
+            return;
+          }
+
+          if (evento.tipo === 'fontes') {
+            if (idResposta === null) {
+              const msg: Mensagem = {
+                ...this.criarMensagem('neo', ''),
+                fontes: evento.fontes,
+                semFonte: evento.semFonte,
+              };
+              idResposta = msg.id;
+              this.mensagens.update((lista) => [...lista, msg]);
+            } else {
+              this.mensagens.update((lista) =>
+                lista.map((m) =>
+                  m.id === idResposta ? { ...m, fontes: evento.fontes, semFonte: evento.semFonte } : m,
+                ),
+              );
+            }
+            return;
+          }
+
+          this.conversaId.set(evento.conversaId);
           if (!this.painelVisivel()) this.naoLidas.update((n) => n + 1);
         },
         error: () => {
-          this.mensagens.update((lista) => [...lista, { ...this.criarMensagem('neo', ''), falhou: true }]);
+          if (idResposta === null) {
+            this.mensagens.update((lista) => [...lista, { ...this.criarMensagem('neo', ''), falhou: true }]);
+            return;
+          }
+          this.mensagens.update((lista) => lista.map((m) => (m.id === idResposta ? { ...m, falhou: true } : m)));
         },
       });
   }
 
   private encerrarSessao(): void {
+    this.streamSub?.unsubscribe();
+    this.streamSub = null;
     this.conversaPendente = this.conversaId();
     this.painelVisivel.set(false);
     this.visao.set('chat');
     this.emAndamento.set(false);
+    this.aguardandoPrimeiroToken.set(false);
     this.naoLidas.set(0);
     this.mensagens.set([]);
     this.conversaId.set(null);
